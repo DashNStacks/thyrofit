@@ -389,7 +389,8 @@ let state = {
   weeklyPlan: {},
   nutritionTargets: { calories: 1700, protein: 110, carbs: 120, fat: 60, fiber: 25 },
   favorites: [],
-  profileId: "default"
+  profileId: "default",
+  draftPlans: {}
 };
 
 function loadState() {
@@ -863,7 +864,7 @@ function generateWeeklyPlan() {
   generateGroceryFromWeekly();
 }
 
-function renderWeeklyPlan() {
+function renderWeeklyPlan() { renderDraftPlan(); 
   const c = document.getElementById('weekly-plan');
   if (!Object.keys(state.weeklyPlan).length) { c.innerHTML = ''; return; }
   const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -965,9 +966,98 @@ function toggleFavorite(id) {
   renderRecipes();
 }
 function addRecipeToPlan(id) {
-  alert('Added to plan (full integration in next increment).');
+  const r = RECIPES.find(x => x.id === id);
+  if (!r) return;
+  const today = new Date().toISOString().slice(0,10);
+  const picker = document.createElement('div');
+  picker.id = 'add-picker';
+  picker.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;display:flex;align-items:flex-end;justify-content:center;';
+  picker.innerHTML = `
+    <div style="background:white;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:20px;max-height:85vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 style="margin:0;">Add to meal plan</h3>
+        <button type="button" onclick="document.getElementById('add-picker').remove()" style="background:none;border:none;font-size:1.4rem;color:#6B6B6B;">×</button>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;">
+        <div style="width:48px;height:48px;background:#F4F6F2;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;">🍽️</div>
+        <div><strong>${r.name}</strong><div style="font-size:0.85rem;color:#6B6B6B;">${r.prepTime} min • ${r.type}</div></div>
+      </div>
+      <label style="font-size:0.85rem;color:#6B6B6B;">Date</label>
+      <input type="date" id="pick-date" value="${today}" style="margin:4px 0 12px;">
+      <label style="font-size:0.85rem;color:#6B6B6B;">Meal</label>
+      <div style="display:flex;gap:8px;margin:6px 0 12px;flex-wrap:wrap;">
+        ${['breakfast','lunch','dinner','snack'].map(t => `<label style="display:flex;align-items:center;gap:4px;"><input type="radio" name="pick-meal" value="${t}" ${t===r.type?'checked':''}> ${t.charAt(0).toUpperCase()+t.slice(1)}</label>`).join('')}
+      </div>
+      <label style="font-size:0.85rem;color:#6B6B6B;">Servings</label>
+      <div style="display:flex;align-items:center;gap:12px;margin:6px 0 16px;">
+        <button type="button" onclick="document.getElementById('pick-serv').textContent=Math.max(0.5,parseFloat(document.getElementById('pick-serv').textContent)-0.5)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;">−</button>
+        <span id="pick-serv">${currentRecipeServings}</span>
+        <button type="button" onclick="document.getElementById('pick-serv').textContent=parseFloat(document.getElementById('pick-serv').textContent)+0.5" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;">+</button>
+      </div>
+      <div style="background:#F4F6F2;border-radius:12px;padding:12px;margin-bottom:16px;font-size:0.9rem;color:#6B6B6B;">
+        This recipe will be added to your <strong>draft</strong> meal plan.<br>Your grocery list updates once you confirm your plan (Increment B).
+      </div>
+      <button type="button" class="terracotta" onclick="confirmAddToPlan(${id})" style="width:100%;margin:0;">Add to meal plan</button>
+    </div>`;
+  document.body.appendChild(picker);
   closeRecipeModal();
 }
+
+function confirmAddToPlan(id) {
+  const date = document.getElementById('pick-date').value;
+  const meal = document.querySelector('input[name="pick-meal"]:checked').value;
+  const servings = parseFloat(document.getElementById('pick-serv').textContent);
+  if (!state.draftPlans) state.draftPlans = {};
+  if (!state.draftPlans[date]) state.draftPlans[date] = {};
+  if (state.draftPlans[date][meal]) {
+    if (!confirm('This slot already has a recipe. Replace it?')) return;
+  }
+  state.draftPlans[date][meal] = { recipeId: id, servings, status: 'draft' };
+  saveState();
+  document.getElementById('add-picker').remove();
+  renderDraftPlan();
+  alert('Added to draft meal plan.');
+}
+
+function renderDraftPlan() {
+  const c = document.getElementById('weekly-plan');
+  if (!c) return;
+  if (!state.draftPlans || !Object.keys(state.draftPlans).length) return;
+  let html = '<div class="card"><h3>Draft selections</h3><p style="color:#6B6B6B;font-size:0.85rem;margin:0 0 12px;">Draft • Grocery list unchanged. Confirm in Increment B.</p>';
+  Object.keys(state.draftPlans).sort().forEach(date => {
+    const day = state.draftPlans[date];
+    html += `<div style="margin-bottom:12px;"><strong>${date}</strong>`;
+    Object.keys(day).forEach(meal => {
+      const entry = day[meal];
+      const r = RECIPES.find(x => x.id === entry.recipeId);
+      if (!r) return;
+      html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #F0EDE8;">
+        <div><span style="font-size:0.75rem;color:#6B6B6B;text-transform:uppercase;">${meal}</span><br><strong>${r.name}</strong><div style="font-size:0.85rem;color:#6B6B6B;">${entry.servings} serving(s)</div></div>
+        <div>
+          <button type="button" onclick="removeDraft('${date}','${meal}')" style="background:none;border:none;color:#B17B62;font-size:0.85rem;">Remove</button>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  html += '</div>';
+  const draftHtml = html; const existingRot = c.querySelector('#weekly-rotation-content'); c.innerHTML = draftHtml; if (existingRot) c.appendChild(existingRot);
+  // Keep existing weekly rotation below if present
+  const existing = document.getElementById('weekly-rotation');
+  if (!existing) {
+    const rot = document.createElement('div');
+    rot.id = 'weekly-rotation';
+    c.appendChild(rot);
+  }
+}
+
+function removeDraft(date, meal) {
+  if (state.draftPlans[date]) delete state.draftPlans[date][meal];
+  if (state.draftPlans[date] && !Object.keys(state.draftPlans[date]).length) delete state.draftPlans[date];
+  saveState();
+  renderDraftPlan();
+}
+
 function renderRecipes() {
   const q = (document.getElementById('recipe-search') ? document.getElementById('recipe-search').value : '').toLowerCase();
   const list = document.getElementById('recipe-list');
@@ -982,7 +1072,7 @@ function renderRecipes() {
   }).join('') || '<p style="color:#6B6B6B;">No recipes found.</p>';
 }
 
-window.onload = () => { 
+window.onload = () => { setTimeout(renderDraftPlan, 100);  
   loadState(); 
   if (!state.currentPlan.length) generateMealPlan(); 
   else if (!state.grocery.length) generateGrocery(); 
