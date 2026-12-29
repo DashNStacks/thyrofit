@@ -387,6 +387,7 @@ let state = {
   currentPlan: [],
   variety: { breakfast: 3, lunch: 3, dinner: 4, snack: 2 },
   weeklyPlan: {},
+  planStatus: "draft",
   nutritionTargets: { calories: 1700, protein: 110, carbs: 120, fat: 60, fiber: 25 },
   favorites: [],
   profileId: "default",
@@ -856,7 +857,7 @@ function adjustVariety(type, delta) {
 function generateWeeklyPlan() {
   const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
   const types = ['breakfast','lunch','dinner','snack'];
-  state.weeklyPlan = {};
+  if (!state.weeklyPlan) state.weeklyPlan = {};
   types.forEach(t => {
     const count = state.variety[t] || 3;
     const opts = filterRecipes(t);
@@ -866,49 +867,95 @@ function generateWeeklyPlan() {
     }
     days.forEach((day, di) => {
       if (!state.weeklyPlan[day]) state.weeklyPlan[day] = {};
-      state.weeklyPlan[day][t] = selected[di % selected.length];
+      // Do not overwrite manually selected meals
+      if (!state.weeklyPlan[day][t] || !state.weeklyPlan[day][t].manual) {
+        const r = selected[di % selected.length];
+        state.weeklyPlan[day][t] = { recipeId: r.id, servings: r.servings || 1, status: 'draft', manual: false };
+      }
     });
   });
+  state.planStatus = 'draft';
   saveState();
   renderWeeklyPlan();
-  generateGroceryFromWeekly();
 }
 
 function renderWeeklyPlan() {
   const c = document.getElementById('weekly-plan');
   if (!c) return;
-  let rotHtml = '';
-  if (Object.keys(state.weeklyPlan).length) {
-    const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-    rotHtml = '<div id="weekly-rotation-content" class="card"><h3>Weekly rotation</h3><div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:0.85rem;"><thead><tr style="border-bottom:1px solid #E8E6E3;"><th style="text-align:left; padding:8px;">Day</th><th style="text-align:left; padding:8px;">Breakfast</th><th style="text-align:left; padding:8px;">Lunch</th><th style="text-align:left; padding:8px;">Dinner</th></tr></thead><tbody>';
-    days.forEach(day => {
-      const d = state.weeklyPlan[day] || {};
-      rotHtml += `<tr style="border-bottom:1px solid #F0EDE8;"><td style="padding:8px; font-weight:600;">${day}</td><td style="padding:8px;">${d.breakfast ? d.breakfast.name : '-'}</td><td style="padding:8px;">${d.lunch ? d.lunch.name : '-'}</td><td style="padding:8px;">${d.dinner ? d.dinner.name : '-'}</td></tr>`;
-    });
-    rotHtml += '</tbody></table></div></div>';
+  if (!state.weeklyPlan || !Object.keys(state.weeklyPlan).length) { c.innerHTML = ''; return; }
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const status = state.planStatus || 'draft';
+  let html = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 style="margin:0;">Weekly meal plan</h3><span style="font-size:0.8rem;padding:4px 10px;border-radius:12px;background:${status==='confirmed'?'#6E756D':'#F4F6F2'};color:${status==='confirmed'?'white':'#6B6B6B'};">${status==='confirmed'?'Confirmed':'Draft'}</span></div>`;
+  html += '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:0.8rem;"><thead><tr style="border-bottom:1px solid #E8E6E3;"><th style="text-align:left;padding:6px;">Day</th><th style="text-align:left;padding:6px;">Breakfast</th><th style="text-align:left;padding:6px;">Lunch</th><th style="text-align:left;padding:6px;">Dinner</th><th style="text-align:left;padding:6px;">Snack</th></tr></thead><tbody>';
+  days.forEach(day => {
+    const d = state.weeklyPlan[day] || {};
+    const cell = (slot) => {
+      const entry = d[slot];
+      if (!entry) return '-';
+      const r = RECIPES.find(x => x.id === entry.recipeId);
+      return r ? r.name : '-';
+    };
+    html += `<tr style="border-bottom:1px solid #F0EDE8;"><td style="padding:6px;font-weight:600;">${day}</td><td style="padding:6px;">${cell('breakfast')}</td><td style="padding:6px;">${cell('lunch')}</td><td style="padding:6px;">${cell('dinner')}</td><td style="padding:6px;">${cell('snack')}</td></tr>`;
+  });
+  html += '</tbody></table></div>';
+  if (status === 'draft') {
+    html += '<button type="button" class="terracotta" onclick="confirmPlan()" style="width:100%;margin-top:12px;">Confirm plan</button>';
+    html += '<p style="font-size:0.8rem;color:#6B6B6B;margin:8px 0 0;">Grocery list updates when you confirm.</p>';
   }
-  // Preserve draft section
-  const draft = document.getElementById('draft-section');
-  const draftHtml = draft ? draft.outerHTML : '';
-  c.innerHTML = draftHtml + rotHtml;
-  if (!draftHtml) renderDraftPlan();
+  html += '</div>';
+  c.innerHTML = html;
 }
 
-function generateGroceryFromWeekly() {
+function confirmPlan() {
+  state.planStatus = 'confirmed';
+  saveState();
+  generateGroceryFromPlan();
+  renderWeeklyPlan();
+}
+
+function generateGroceryFromPlan() {
+  if (state.planStatus !== 'confirmed') return;
+  const practical = {
+    eggs: '1 dozen', spinach: '1 bag', 'cherry tomatoes': '1 container', tomatoes: '1 container',
+    avocado: '2 whole', 'mixed greens': '1 container', 'chicken breast': '1.5 lbs', 'chicken thighs': '1.5 lbs',
+    salmon: '1 package', 'ground turkey': '1 lb', broccoli: '1 head', asparagus: '1 bunch',
+    zucchini: '2 whole', 'cauliflower rice': '1 bag', almonds: '1 bag', berries: '1 container',
+    'plain greek yogurt': '1 container', lettuce: '1 head', 'bell peppers': '2 whole', onion: '1 whole',
+    celery: '1 bunch', garlic: '1 head', lemon: '2 whole', 'plant protein': '1 container',
+    'almond butter': '1 jar', 'almond milk': '1 carton'
+  };
   const map = {};
-  Object.values(state.weeklyPlan).forEach(day => {
-    Object.values(day).forEach(meal => {
-      if (!meal || !meal.ingredients) return;
-      meal.ingredients.forEach(raw => {
-        const name = typeof raw === 'object' ? raw.name : String(raw);
-        const key = name.toLowerCase().replace(/\d+(\.\d+)?\s*(scoop|cup|cups|tbsp|tsp|oz|g|lb|lbs)?/gi,'').replace(/[^a-z\s]/g,' ').trim();
-        if (!key) return;
-        if (!map[key]) map[key] = { name: key.split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '), checked: false, category: categorizeIngredient(key), qty: '1', manual: false, count: 0 };
-        map[key].count++;
+  Object.values(state.weeklyPlan || {}).forEach(day => {
+    Object.values(day).forEach(entry => {
+      if (!entry || !entry.recipeId) return;
+      const r = RECIPES.find(x => x.id === entry.recipeId);
+      if (!r || !r.ingredients) return;
+      const scale = (entry.servings || 1) / (r.servings || 1);
+      r.ingredients.forEach(ing => {
+        const key = ing.name.toLowerCase();
+        if (!map[key]) {
+          map[key] = {
+            name: ing.name.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+            checked: false,
+            category: categorizeIngredient(key),
+            qty: practical[key] || '1',
+            manual: false,
+            count: 0
+          };
+        }
+        map[key].count += (ing.qty || 1) * scale;
       });
     });
   });
-  state.grocery = Object.values(map);
+  // Preserve manual items and purchased status
+  const manuals = (state.grocery || []).filter(i => i.manual);
+  const purchased = {};
+  (state.grocery || []).forEach(i => { if (i.checked) purchased[i.name.toLowerCase()] = true; });
+  const generated = Object.values(map).map(item => {
+    item.checked = !!purchased[item.name.toLowerCase()];
+    return item;
+  });
+  state.grocery = [...generated, ...manuals.filter(m => !map[m.name.toLowerCase()])];
   saveState();
   updateUI();
 }
@@ -1001,7 +1048,7 @@ function addRecipeToPlan(id) {
         <div><strong>${r.name}</strong><div style="font-size:0.85rem;color:#6B6B6B;">${r.prepTime} min • ${r.type}</div></div>
       </div>
       <label style="font-size:0.85rem;color:#6B6B6B;">Date</label>
-      <input type="date" id="pick-date" value="${today}" style="margin:4px 0 12px;">
+      <input type="date" id="pick-date" value="${today}" style="margin:4px 0 12px; width:100%; box-sizing:border-box;">
       <label style="font-size:0.85rem;color:#6B6B6B;">Meal</label>
       <div style="display:flex;gap:8px;margin:6px 0 12px;flex-wrap:wrap;">
         ${['breakfast','lunch','dinner','snack'].map(t => `<label style="display:flex;align-items:center;gap:4px;"><input type="radio" name="pick-meal" value="${t}" ${t===r.type?'checked':''}> ${t.charAt(0).toUpperCase()+t.slice(1)}</label>`).join('')}
@@ -1025,16 +1072,18 @@ function confirmAddToPlan(id) {
   const date = document.getElementById('pick-date').value;
   const meal = document.querySelector('input[name="pick-meal"]:checked').value;
   const servings = parseFloat(document.getElementById('pick-serv').textContent);
-  if (!state.draftPlans) state.draftPlans = {};
-  if (!state.draftPlans[date]) state.draftPlans[date] = {};
-  if (state.draftPlans[date][meal]) {
-    if (!confirm('This slot already has a recipe. Replace it?')) return;
-  }
-  state.draftPlans[date][meal] = { recipeId: id, servings, status: 'draft' };
+  const d = new Date(date + 'T12:00:00');
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const dayName = days[d.getDay()];
+  if (!state.weeklyPlan) state.weeklyPlan = {};
+  if (!state.weeklyPlan[dayName]) state.weeklyPlan[dayName] = {};
+  if (state.weeklyPlan[dayName][meal] && !confirm('This slot already has a recipe. Replace it?')) return;
+  state.weeklyPlan[dayName][meal] = { recipeId: id, servings, status: 'draft', manual: true };
+  state.planStatus = 'draft';
   saveState();
   document.getElementById('add-picker').remove();
-  renderDraftPlan();
-  alert('Added to draft meal plan.');
+  renderWeeklyPlan();
+  alert('Added to your meal plan. Confirm the plan to update the grocery list.');
 }
 
 function renderDraftPlan() {
@@ -1072,7 +1121,7 @@ function removeDraft(date, meal) {
     if (!Object.keys(state.draftPlans[date]).length) delete state.draftPlans[date];
   }
   saveState();
-  renderDraftPlan();
+  
 }
 
 
@@ -1090,7 +1139,7 @@ function renderRecipes() {
   }).join('') || '<p style="color:#6B6B6B;">No recipes found.</p>';
 }
 
-window.onload = () => { setTimeout(renderDraftPlan, 100);  
+window.onload = () => { setTimeout(() => { if (state.weeklyPlan && Object.keys(state.weeklyPlan).length) renderWeeklyPlan(); }, 150);   
   loadState(); 
   if (!state.currentPlan.length) generateMealPlan(); 
   else if (!state.grocery.length) generateGrocery(); 
