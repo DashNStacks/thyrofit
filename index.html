@@ -915,17 +915,55 @@ function confirmPlan() {
   renderWeeklyPlan();
 }
 
-function normalizeToBase(qty, unit) {
+function toBase(qty, unit) {
   const u = (unit || '').toLowerCase();
-  if (u === 'tbsp' || u === 'tablespoon' || u === 'tablespoons') return { qty: qty * 3, unit: 'tsp' };
-  if (u === 'cup' || u === 'cups') return { qty: qty * 48, unit: 'tsp' }; // 1 cup = 48 tsp
-  if (u === 'tsp' || u === 'teaspoon' || u === 'teaspoons') return { qty: qty, unit: 'tsp' };
-  if (u === 'oz' || u === 'ounce' || u === 'ounces') return { qty: qty, unit: 'oz' };
-  if (u === 'lb' || u === 'lbs' || u === 'pound' || u === 'pounds') return { qty: qty * 16, unit: 'oz' };
-  if (u === 'g' || u === 'gram' || u === 'grams') return { qty: qty, unit: 'g' };
-  if (u === 'kg' || u === 'kilogram' || u === 'kilograms') return { qty: qty * 1000, unit: 'g' };
-  return { qty: qty, unit: u };
+  // Volume → ml
+  if (u === 'tsp' || u === 'teaspoon' || u === 'teaspoons') return { qty: qty * 5, family: 'volume' };
+  if (u === 'tbsp' || u === 'tablespoon' || u === 'tablespoons') return { qty: qty * 15, family: 'volume' };
+  if (u === 'cup' || u === 'cups') return { qty: qty * 240, family: 'volume' };
+  if (u === 'ml') return { qty: qty, family: 'volume' };
+  // Weight → g
+  if (u === 'oz' || u === 'ounce' || u === 'ounces') return { qty: qty * 28.35, family: 'weight' };
+  if (u === 'lb' || u === 'lbs' || u === 'pound' || u === 'pounds') return { qty: qty * 453.6, family: 'weight' };
+  if (u === 'g' || u === 'gram' || u === 'grams') return { qty: qty, family: 'weight' };
+  if (u === 'kg' || u === 'kilogram' || u === 'kilograms') return { qty: qty * 1000, family: 'weight' };
+  // Count
+  return { qty: qty, family: 'count', unit: u };
 }
+
+function friendlyVolume(ml) {
+  const cups = ml / 240;
+  if (cups >= 0.25) return Math.round(cups * 10) / 10 + ' cups';
+  const tbsp = ml / 15;
+  if (tbsp >= 1) return Math.round(tbsp * 10) / 10 + ' tbsp';
+  return Math.round(ml / 5 * 10) / 10 + ' tsp';
+}
+function friendlyWeight(g) {
+  const oz = g / 28.35;
+  if (oz >= 16) return Math.round(oz / 16 * 10) / 10 + ' lbs';
+  return Math.round(oz * 10) / 10 + ' oz';
+}
+function practicalPurchase(name, totalBase, family) {
+  const n = name.toLowerCase();
+  if (family === 'weight') {
+    const lbs = totalBase / 453.6;
+    if (lbs <= 0.5) return '0.5 lb';
+    if (lbs <= 1) return '1 lb';
+    if (lbs <= 1.5) return '1.5 lbs';
+    if (lbs <= 2) return '2 lbs';
+    return Math.ceil(lbs) + ' lbs';
+  }
+  if (family === 'volume') {
+    const cups = totalBase / 240;
+    if (n.includes('oil') || n.includes('butter') || n.includes('sauce')) return 'check pantry';
+    if (cups <= 2) return '1 bag or container';
+    if (cups <= 5) return '1–2 bags or containers';
+    return Math.ceil(cups / 3) + ' bags or containers';
+  }
+  // count
+  return Math.ceil(totalBase) + ' ' + (n.includes('egg') ? 'eggs' : 'whole');
+}
+
 function generateGroceryFromPlan() {
   if (state.planStatus !== 'confirmed') return;
   const map = {};
@@ -937,63 +975,42 @@ function generateGroceryFromPlan() {
       const scale = (entry.servings || 1) / (r.servings || 1);
       r.ingredients.forEach(ing => {
         const key = ing.name.toLowerCase();
+        const base = toBase((ing.qty || 1) * scale, ing.unit);
         if (!map[key]) {
           map[key] = {
             name: ing.name.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
             checked: false,
             category: categorizeIngredient(key),
-            unit: ing.unit || '',
-            totalQty: 0,
+            family: base.family,
+            totalBase: 0,
             manual: false
           };
         }
-        const norm = normalizeToBase((ing.qty || 1) * scale, ing.unit);
-        if (!map[key].baseUnit) map[key].baseUnit = norm.unit;
-        if (map[key].baseUnit === norm.unit) {
-          map[key].totalQty += norm.qty;
-        } else {
-          // Incompatible units — keep separate note but do not force-convert
-          map[key].totalQty += norm.qty;
-          map[key].mixed = true;
+        if (map[key].family === base.family) {
+          map[key].totalBase += base.qty;
         }
       });
     });
   });
-  // Convert total required quantity to practical purchase amount
   Object.values(map).forEach(item => {
-    const total = Math.round(item.totalQty * 10) / 10;
-    const unit = item.baseUnit || item.unit || '';
-    item.required = total + (unit ? ' ' + unit : '');
-    // Practical purchase rounding
-    if (unit === 'oz' || unit === 'lb' || unit === 'lbs') {
-      const lbs = unit === 'oz' ? total / 16 : total;
-      if (lbs <= 0.5) item.qty = '0.5 lb';
-      else if (lbs <= 1) item.qty = '1 lb';
-      else if (lbs <= 1.5) item.qty = '1.5 lbs';
-      else if (lbs <= 2) item.qty = '2 lbs';
-      else item.qty = Math.ceil(lbs) + ' lbs';
-    } else if (unit === 'cup' || unit === 'cups') {
-      if (total <= 1) item.qty = '1 bag or container';
-      else if (total <= 3) item.qty = '1–2 bags or containers';
-      else item.qty = Math.ceil(total / 2) + ' bags or containers';
-    } else if (unit === 'whole' || unit === 'head' || unit === 'bunch') {
-      item.qty = Math.ceil(total) + ' ' + (unit === 'whole' ? 'whole' : unit);
-    } else if (unit === 'tbsp' || unit === 'tsp') {
-      item.qty = 'check pantry';
+    if (item.family === 'volume') {
+      item.required = friendlyVolume(item.totalBase);
+    } else if (item.family === 'weight') {
+      item.required = friendlyWeight(item.totalBase);
     } else {
-      item.qty = Math.ceil(total) + (unit ? ' ' + unit : '');
+      item.required = Math.round(item.totalBase * 10) / 10 + ' ' + (item.name.toLowerCase().includes('egg') ? 'eggs' : 'whole');
     }
-    item.count = total;
+    item.qty = practicalPurchase(item.name, item.totalBase, item.family);
+    item.count = item.totalBase;
   });
-  // Preserve manual items and purchased status
   const manuals = (state.grocery || []).filter(i => i.manual);
   const purchased = {};
-  (state.grocery || []).forEach(i => { if (i.checked) purchased[i.name.toLowerCase()] = true; });
+  (state.grocery || []).forEach(i => { if (i.checked) purchased[(i.name || '').toLowerCase()] = true; });
   const generated = Object.values(map).map(item => {
     item.checked = !!purchased[item.name.toLowerCase()];
     return item;
   });
-  state.grocery = [...generated, ...manuals.filter(m => !map[m.name.toLowerCase()])];
+  state.grocery = [...generated, ...manuals.filter(m => !map[(m.name || '').toLowerCase()])];
   saveState();
   updateUI();
 }
