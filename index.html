@@ -434,7 +434,6 @@ function categorizeIngredient(name) {
 
 function generateGrocery() {
   if (!state.currentPlan.length) generateMealPlan();
-  if (!state.grocery.length) generateGrocery();
 
   const practical = {
     eggs: '1 dozen',
@@ -747,8 +746,11 @@ document.querySelectorAll('.bottom-nav button').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
-window.onload = () => { loadState(); if (!state.currentPlan.length) generateMealPlan(); else if (!state.grocery.length) generateGrocery();
-  if (!state.grocery.length) generateGrocery(); };
+window.onload = () => { 
+  loadState(); 
+  if (!state.currentPlan.length) generateMealPlan(); 
+  else if (!state.grocery.length) generateGrocery(); 
+};
 </script>
 </body>
 </html>
