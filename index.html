@@ -964,25 +964,6 @@ function practicalPurchase(name, totalBase, family, countUnit) {
   const unit = countUnit || (n.includes('egg') ? 'eggs' : 'whole');
   return Math.ceil(totalBase) + ' ' + unit;
 }
-  const n = name.toLowerCase();
-  if (family === 'weight') {
-    const lbs = totalBase / 453.6;
-    if (lbs <= 0.5) return '0.5 lb';
-    if (lbs <= 1) return '1 lb';
-    if (lbs <= 1.5) return '1.5 lbs';
-    if (lbs <= 2) return '2 lbs';
-    return Math.ceil(lbs) + ' lbs';
-  }
-  if (family === 'volume') {
-    const cups = totalBase / 240;
-    if (n.includes('oil') || n.includes('butter') || n.includes('sauce')) return 'check pantry';
-    if (cups <= 2) return '1 bag or container';
-    if (cups <= 5) return '1–2 bags or containers';
-    return Math.ceil(cups / 3) + ' bags or containers';
-  }
-  // count
-  return Math.ceil(totalBase) + ' ' + (n.includes('egg') ? 'eggs' : (arguments[0] ? '' : 'whole'));
-}
 
 function generateGroceryFromPlan() {
   if (state.planStatus !== 'confirmed') return;
