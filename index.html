@@ -97,11 +97,17 @@ button:active { transform: scale(0.98); }
 input, select, textarea {
   width: 100%;
   padding: 12px 14px;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid #D4D0CB;
   border-radius: 12px;
   font-size: 1rem;
   margin: 8px 0;
   background: white;
+  color: #1A1A1A;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: #6E756D;
+  box-shadow: 0 0 0 3px rgba(110, 117, 109, 0.15);
 }
 textarea { min-height: 80px; resize: vertical; }
 .meal {
