@@ -201,27 +201,30 @@ label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem;
   </section>
 
   <section id="grocery" class="tab">
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:4px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
       <div>
-        <h2 style="font-size:1.5rem; font-weight:700; margin:0;">Grocery List</h2>
-        <p id="grocery-dates" style="color:#6B6B6B; font-size:0.85rem; margin:2px 0 0;">This week’s meals</p>
+        <h2 style="font-size:1.6rem; font-weight:700; margin:0; letter-spacing:-0.3px;">Grocery List</h2>
+        <p id="grocery-dates" style="color:#6B6B6B; font-size:0.85rem; margin:4px 0 0;">This week’s meal plan</p>
       </div>
-      <button class="terracotta" onclick="document.getElementById('add-item-row').style.display='flex'" style="margin:0;">+ Add item</button>
+      <button class="terracotta" onclick="document.getElementById('add-item-row').style.display='flex'" style="margin:0; padding:10px 16px; border-radius:12px; font-size:0.9rem;">+ Add item</button>
     </div>
-    <div id="add-item-row" style="display:none; gap:8px; margin:12px 0;">
+    <div id="add-item-row" style="display:none; gap:8px; margin:0 0 16px;">
       <input type="text" id="new-grocery-item" placeholder="Add item..." style="flex:1; margin:0;">
       <button onclick="addGroceryItem()" style="margin:0;">Add</button>
     </div>
-    <div id="grocery-progress" style="background:#F5F0E8; border-radius:12px; padding:12px 16px; margin:12px 0; display:none;">
-      <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
-        <span>Shopping progress</span>
-        <span id="progress-count" style="font-weight:600;">0/0</span>
+    <div id="grocery-progress" style="background:#F4F6F2; border-radius:14px; padding:14px 16px; margin:0 0 16px; display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div>
+          <div style="font-weight:600; font-size:0.95rem;">Shopping progress</div>
+          <div id="progress-remaining" style="font-size:0.8rem; color:#6E756D; margin-top:2px;">0 items remaining</div>
+        </div>
+        <span id="progress-count" style="font-weight:700; color:#6E756D; font-size:1.1rem;">0/0</span>
       </div>
-      <div style="background:#E8E6E3; height:6px; border-radius:3px; overflow:hidden;">
+      <div style="background:#E5E8E2; height:6px; border-radius:3px; overflow:hidden;">
         <div id="progress-bar-fill" style="height:100%; background:#6E756D; width:0%; transition:width 0.3s;"></div>
       </div>
     </div>
-    <div id="grocery-tabs" style="display:flex; gap:6px; overflow-x:auto; padding:8px 0; position:sticky; top:0; background:#FAFAF8; z-index:10;"></div>
+    <div id="grocery-tabs" style="display:flex; gap:8px; overflow-x:auto; padding:4px 0 12px; position:sticky; top:0; background:#FAFAF8; z-index:10;"></div>
     <div id="grocery-list"></div>
   </section>
 
@@ -452,17 +455,16 @@ function renderGrocery() {
   const progressEl = document.getElementById('grocery-progress');
   if (!state.grocery.length) {
     if (tabsEl) tabsEl.innerHTML = '';
-    container.innerHTML = '<p style="color:#6B6B6B; padding:20px 0; text-align:center;">Add items or generate from meals.</p>';
+    container.innerHTML = '<p style="color:#6B6B6B; padding:24px 0; text-align:center;">Add items or generate from meals.</p>';
     if (progressEl) progressEl.style.display = 'none';
     return;
   }
 
   const order = ['All', 'Produce', 'Protein', 'Dairy', 'Pantry', 'Staples'];
-  const counts = {};
-  order.forEach(c => counts[c] = 0);
+  const counts = { All: 0 };
   state.grocery.forEach(i => {
-    counts['All']++;
-    if (counts[i.category] !== undefined) counts[i.category]++;
+    counts.All++;
+    counts[i.category] = (counts[i.category] || 0) + 1;
   });
 
   if (!state.groceryTab) state.groceryTab = 'All';
@@ -473,57 +475,74 @@ function renderGrocery() {
       const label = cat === 'Staples' ? 'Check at Home' : cat;
       const n = counts[cat] || 0;
       return `<button type="button" onclick="setGroceryTab('${cat}')" 
-        style="padding:6px 12px; border-radius:20px; border:none; font-weight:600; font-size:0.8rem; white-space:nowrap;
-        background:${active ? '#1A1A1A' : '#F5F0E8'}; color:${active ? 'white' : '#1A1A1A'};">${label} ${n}</button>`;
+        style="padding:7px 14px; border-radius:20px; border:none; font-weight:600; font-size:0.82rem; white-space:nowrap;
+        background:${active ? '#6E756D' : '#F4F6F2'}; color:${active ? 'white' : '#1A1A1A'};">${label} ${n}</button>`;
     }).join('');
   }
 
-  let items = state.grocery.filter(i => state.groceryTab === 'All' || i.category === state.groceryTab);
-  // Separate purchased
-  const active = items.filter(i => !i.checked);
-  const bought = items.filter(i => i.checked);
-
-  // Progress
   const total = state.grocery.length;
   const done = state.grocery.filter(i => i.checked).length;
+  const remaining = total - done;
   if (progressEl && total > 0) {
     progressEl.style.display = 'block';
     document.getElementById('progress-count').textContent = done + '/' + total;
-    document.getElementById('progress-bar-fill').style.width = Math.round(done/total*100) + '%';
+    document.getElementById('progress-remaining').textContent = remaining + ' item' + (remaining === 1 ? '' : 's') + ' remaining';
+    document.getElementById('progress-bar-fill').style.width = Math.round(done / total * 100) + '%';
   }
 
+  // Group by category for card display
+  const cats = ['Produce', 'Protein', 'Dairy', 'Pantry', 'Staples', 'Other'];
   let htmlOut = '';
-  if (active.length) {
-    htmlOut += active.map(item => {
+
+  cats.forEach(cat => {
+    const items = state.grocery.filter(i => i.category === cat && (state.groceryTab === 'All' || state.groceryTab === cat));
+    if (!items.length) return;
+
+    const activeItems = items.filter(i => !i.checked);
+    const boughtItems = items.filter(i => i.checked);
+    const title = cat === 'Staples' ? 'Check at Home' : cat.toUpperCase();
+
+    htmlOut += `<div style="background:white; border:1px solid #E8E6E3; border-radius:16px; padding:4px 16px 8px; margin-bottom:14px;">
+      <div style="font-size:0.75rem; font-weight:700; color:#6E756D; letter-spacing:0.5px; padding:12px 0 8px;">${title}</div>`;
+
+    htmlOut += activeItems.map(item => {
       const idx = state.grocery.indexOf(item);
-      return `<div style="display:flex; align-items:center; justify-content:space-between; padding:14px 0; border-bottom:1px solid #F0EDE8;">
+      const qty = item.count > 1 ? item.count + ' meals' : '';
+      return `<div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-top:1px solid #F0EDE8;">
         <div>
-          <div style="font-weight:600;">${item.name}</div>
-          ${item.count > 1 ? '<div style="font-size:0.8rem; color:#888;">' + item.count + ' meals</div>' : ''}
+          <div style="font-weight:600; font-size:1rem;">${item.name}</div>
+          ${qty ? '<div style="font-size:0.8rem; color:#888; margin-top:2px;">' + qty + '</div>' : ''}
         </div>
         <button type="button" onclick="confirmBought(${idx})" 
-          style="background:#F5F0E8; color:#1A1A1A; border:none; padding:6px 14px; border-radius:20px; font-size:0.8rem; font-weight:600;">Bought</button>
+          style="background:white; color:#1A1A1A; border:1.5px solid #E0DDD8; padding:6px 14px; border-radius:20px; font-size:0.8rem; font-weight:600;">✓ Bought</button>
       </div>`;
     }).join('');
-  } else {
-    htmlOut += '<p style="color:#6B6B6B; padding:20px 0; text-align:center;">All items in this category are bought.</p>';
-  }
 
-  if (bought.length) {
-    htmlOut += `<details style="margin-top:16px;">
-      <summary style="cursor:pointer; font-weight:600; color:#6E756D;">Purchased (${bought.length})</summary>
-      <div style="margin-top:8px;">` + bought.map(item => {
+    htmlOut += '</div>';
+  });
+
+  // Purchased section
+  const allBought = state.grocery.filter(i => i.checked);
+  if (allBought.length) {
+    htmlOut += `<details style="background:white; border:1px solid #E8E6E3; border-radius:16px; padding:12px 16px; margin-top:8px;">
+      <summary style="cursor:pointer; font-weight:600; color:#6E756D;">Purchased (${allBought.length})</summary>
+      <div style="margin-top:8px;">` + allBought.map(item => {
         const idx = state.grocery.indexOf(item);
-        return `<div style="display:flex; align-items:center; justify-content:space-between; padding:10px 0; opacity:0.6; border-bottom:1px solid #F0EDE8;">
+        return `<div style="display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-top:1px solid #F0EDE8; opacity:0.7;">
           <span style="text-decoration:line-through;">${item.name}</span>
-          <button type="button" onclick="undoBought(${idx})" style="background:none; border:none; color:#C17A5B; font-size:0.8rem;">Undo</button>
+          <button type="button" onclick="undoBought(${idx})" style="background:none; border:none; color:#C17A5B; font-size:0.8rem; font-weight:600;">Undo</button>
         </div>`;
       }).join('') + '</div></details>';
   }
 
-  container.innerHTML = htmlOut;
+  container.innerHTML = htmlOut || '<p style="color:#6B6B6B; padding:20px 0; text-align:center;">No items in this view.</p>';
 }
 
+function setGroceryTab(cat) {
+  state.groceryTab = cat;
+  saveState();
+  renderGrocery();
+}
 function setGroceryTab(cat) {
   state.groceryTab = cat;
   saveState();
