@@ -155,6 +155,8 @@ textarea { min-height: 80px; resize: vertical; }
   cursor: pointer;
 }
 .bottom-nav button.active { color: #6E756D; }
+.subtab { background: none; color: #6B6B6B; border: none; padding: 8px 12px; font-weight: 600; border-bottom: 2px solid transparent; margin: 0; }
+.subtab.active { color: #1A1A1A; border-bottom-color: #6E756D; }
 .bottom-nav .icon { font-size: 1.3rem; }
 label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem; }
 .checkbox-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
@@ -199,11 +201,74 @@ label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem;
     <p class="encouragement" id="verse"></p>
   </section>
 
-  <section id="meals" class="tab">
-    <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <button onclick="generateMealPlan()">New Plan</button>
+  <section id="nutrition" class="tab">
+    <div style="display:flex; gap:8px; margin-bottom:16px; border-bottom:1px solid #E8E6E3; padding-bottom:8px;">
+      <button type="button" class="subtab active" data-sub="mealplan" onclick="switchSubTab('mealplan')">Meal Plan</button>
+      <button type="button" class="subtab" data-sub="recipes" onclick="switchSubTab('recipes')">Recipes</button>
+      <button type="button" class="subtab" data-sub="foodlog" onclick="switchSubTab('foodlog')">Food Log</button>
     </div>
-    <div id="meal-plan"></div>
+
+    <div id="sub-mealplan" class="subtab-content">
+      <div class="card">
+        <h3>Plan your week</h3>
+        <p style="color:#6B6B6B; font-size:0.9rem; margin-bottom:12px;">How many different meals would you like this week?</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #F0EDE8;">
+          <span>Breakfast</span>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <button type="button" onclick="adjustVariety('breakfast',-1)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;color:#1A1A1A;">−</button>
+            <span id="var-breakfast">3</span>
+            <button type="button" onclick="adjustVariety('breakfast',1)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;color:#1A1A1A;">+</button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #F0EDE8;">
+          <span>Lunch</span>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <button type="button" onclick="adjustVariety('lunch',-1)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;color:#1A1A1A;">−</button>
+            <span id="var-lunch">3</span>
+            <button type="button" onclick="adjustVariety('lunch',1)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;color:#1A1A1A;">+</button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #F0EDE8;">
+          <span>Dinner</span>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <button type="button" onclick="adjustVariety('dinner',-1)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;color:#1A1A1A;">−</button>
+            <span id="var-dinner">4</span>
+            <button type="button" onclick="adjustVariety('dinner',1)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;color:#1A1A1A;">+</button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0;">
+          <span>Snacks</span>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <button type="button" onclick="adjustVariety('snack',-1)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;color:#1A1A1A;">−</button>
+            <span id="var-snack">2</span>
+            <button type="button" onclick="adjustVariety('snack',1)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;color:#1A1A1A;">+</button>
+          </div>
+        </div>
+        <div style="background:#F4F6F2; border-radius:12px; padding:12px; margin:12px 0;">
+          <strong>Your weekly variety</strong>
+          <p id="variety-summary" style="margin:4px 0 0; font-size:0.9rem; color:#6B6B6B;">12 different meal and snack options across 7 days.</p>
+        </div>
+        <button class="terracotta" onclick="generateWeeklyPlan()" style="width:100%; margin:0;">Find meal options</button>
+      </div>
+      <div id="weekly-plan"></div>
+      <div id="daily-nutrition-summary" class="card" style="display:none;"></div>
+    </div>
+
+    <div id="sub-recipes" class="subtab-content" style="display:none;">
+      <div class="card">
+        <h3>Recipe Library</h3>
+        <input type="text" id="recipe-search" placeholder="Search recipes or ingredients..." oninput="renderRecipes()">
+        <div id="recipe-list"></div>
+      </div>
+    </div>
+
+    <div id="sub-foodlog" class="subtab-content" style="display:none;">
+      <div class="card">
+        <h3>Food Log</h3>
+        <p style="color:#6B6B6B; font-size:0.9rem;">Mark meals as eaten to track actual intake. Planned nutrition stays separate.</p>
+        <div id="food-log-list"></div>
+      </div>
+    </div>
   </section>
 
   <section id="grocery" class="tab">
@@ -287,7 +352,7 @@ label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem;
 
 <nav class="bottom-nav" id="bottom-nav">
   <button type="button" data-tab="dashboard" class="active"><span class="icon">🏠</span>Home</button>
-  <button type="button" data-tab="meals"><span class="icon">🍽️</span>Meals</button>
+  <button type="button" data-tab="nutrition"><span class="icon">🍽️</span>Nutrition</button>
   <button type="button" data-tab="grocery"><span class="icon">🛒</span>Grocery</button>
   <button type="button" data-tab="workout"><span class="icon">💪</span>Workout</button>
   <button type="button" data-tab="progress"><span class="icon">📈</span>Progress</button>
@@ -319,7 +384,10 @@ let state = {
   daily: { water:0, steps:0, eatenCalories:0, eatenProtein:0 },
   logs: { weights:[], workouts:[] },
   grocery: [],
-  currentPlan: []
+  currentPlan: [],
+  variety: { breakfast: 3, lunch: 3, dinner: 4, snack: 2 },
+  weeklyPlan: {},
+  nutritionTargets: { calories: 1700, protein: 110, carbs: 120, fat: 60, fiber: 25 }
 };
 
 function loadState() {
@@ -337,7 +405,7 @@ function saveState() { localStorage.setItem('thyrofit2', JSON.stringify(state));
 function switchTab(tabId) {
   document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.bottom-nav button').forEach(el => el.classList.remove('active'));
-  const target = document.getElementById(tabId);
+  const target = document.getElementById(tabId === 'meals' ? 'nutrition' : tabId);
   if (target) target.classList.add('active');
   const btn = document.querySelector('.bottom-nav button[data-tab="' + tabId + '"]');
   if (btn) btn.classList.add('active');
@@ -751,6 +819,91 @@ function savePrefs() {
 document.querySelectorAll('.bottom-nav button').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
+
+
+function switchSubTab(name) {
+  document.querySelectorAll('.subtab-content').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.subtab').forEach(el => el.classList.remove('active'));
+  const target = document.getElementById('sub-' + name);
+  if (target) target.style.display = 'block';
+  const btn = document.querySelector('.subtab[data-sub="' + name + '"]');
+  if (btn) btn.classList.add('active');
+  if (name === 'recipes') renderRecipes();
+  if (name === 'foodlog') renderFoodLog();
+}
+
+function adjustVariety(type, delta) {
+  state.variety[type] = Math.max(1, Math.min(7, (state.variety[type] || 3) + delta));
+  document.getElementById('var-' + type).textContent = state.variety[type];
+  const total = Object.values(state.variety).reduce((a,b) => a+b, 0);
+  document.getElementById('variety-summary').textContent = total + ' different meal and snack options across 7 days.';
+  saveState();
+}
+
+function generateWeeklyPlan() {
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const types = ['breakfast','lunch','dinner','snack'];
+  state.weeklyPlan = {};
+  types.forEach(t => {
+    const count = state.variety[t] || 3;
+    const opts = filterRecipes(t);
+    const selected = [];
+    for (let i = 0; i < count && opts.length; i++) {
+      selected.push(opts[i % opts.length]);
+    }
+    days.forEach((day, di) => {
+      if (!state.weeklyPlan[day]) state.weeklyPlan[day] = {};
+      state.weeklyPlan[day][t] = selected[di % selected.length];
+    });
+  });
+  saveState();
+  renderWeeklyPlan();
+  generateGroceryFromWeekly();
+}
+
+function renderWeeklyPlan() {
+  const c = document.getElementById('weekly-plan');
+  if (!Object.keys(state.weeklyPlan).length) { c.innerHTML = ''; return; }
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  let html = '<div class="card"><h3>Weekly rotation</h3><div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:0.85rem;"><thead><tr style="border-bottom:1px solid #E8E6E3;"><th style="text-align:left; padding:8px;">Day</th><th style="text-align:left; padding:8px;">Breakfast</th><th style="text-align:left; padding:8px;">Lunch</th><th style="text-align:left; padding:8px;">Dinner</th></tr></thead><tbody>';
+  days.forEach(day => {
+    const d = state.weeklyPlan[day] || {};
+    html += `<tr style="border-bottom:1px solid #F0EDE8;"><td style="padding:8px; font-weight:600;">${day}</td><td style="padding:8px;">${d.breakfast ? d.breakfast.name : '-'}</td><td style="padding:8px;">${d.lunch ? d.lunch.name : '-'}</td><td style="padding:8px;">${d.dinner ? d.dinner.name : '-'}</td></tr>`;
+  });
+  html += '</tbody></table></div></div>';
+  c.innerHTML = html;
+}
+
+function generateGroceryFromWeekly() {
+  const map = {};
+  Object.values(state.weeklyPlan).forEach(day => {
+    Object.values(day).forEach(meal => {
+      if (!meal || !meal.ingredients) return;
+      meal.ingredients.forEach(raw => {
+        const key = String(raw).toLowerCase().replace(/\d+(\.\d+)?\s*(scoop|cup|cups|tbsp|tsp|oz|g|lb|lbs)?/gi,'').replace(/[^a-z\s]/g,' ').trim();
+        if (!key) return;
+        if (!map[key]) map[key] = { name: key.split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '), checked: false, category: categorizeIngredient(key), qty: '1', manual: false, count: 0 };
+        map[key].count++;
+      });
+    });
+  });
+  state.grocery = Object.values(map);
+  saveState();
+  updateUI();
+}
+
+function renderRecipes() {
+  const q = (document.getElementById('recipe-search').value || '').toLowerCase();
+  const list = document.getElementById('recipe-list');
+  const filtered = RECIPES.filter(r => r.name.toLowerCase().includes(q) || r.ingredients.some(i => i.toLowerCase().includes(q)));
+  list.innerHTML = filtered.map(r => `<div style="padding:12px 0; border-bottom:1px solid #F0EDE8;"><strong>${r.name}</strong><div style="font-size:0.85rem; color:#6B6B6B;">${r.calories} kcal • ${r.protein}g protein</div></div>`).join('') || '<p style="color:#6B6B6B;">No recipes found.</p>';
+}
+
+function renderFoodLog() {
+  const c = document.getElementById('food-log-list');
+  c.innerHTML = '<p style="color:#6B6B6B; padding:12px 0;">Food log will show meals marked as eaten. Coming in next update.</p>';
+}
+
 
 window.onload = () => { 
   loadState(); 
