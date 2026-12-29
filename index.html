@@ -657,7 +657,7 @@ function renderGrocery() {
       return `<div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-top:1px solid #F0EDE8;">
         <div>
           <div style="font-weight:600; font-size:1rem; line-height:1.2;">${typeof item.name === "object" ? (item.name.name || "Item") : item.name}</div>
-          <div style="font-size:0.78rem; color:#9A9A9A; margin-top:3px; font-weight:400;">Buy: ${item.qty || '1'}${item.required ? '<br>' + item.required + ' needed' : ''}${item.flagged ? ' <span style="color:#B17B62;">• qty changed</span>' : ''}</div>
+          <div style="font-size:0.78rem; color:#9A9A9A; margin-top:3px; font-weight:400;">Buy: ${item.qty || '1'}${item.required ? '<br>' + item.required + ' needed' : ''}${item.flagged ? ' <span style="color:#B17B62;">• qty changed</span>' : ''}${item.needsReview ? ' <span style="color:#B17B62;">• review purchase</span>' : ''}</div>
         </div>
         <button type="button" onclick="confirmBought(${idx})" 
           style="background:white; color:#1A1A1A; border:1.5px solid #E0DDD8; padding:6px 14px; border-radius:20px; font-size:0.8rem; font-weight:600;">✓ Bought</button>
@@ -962,7 +962,10 @@ function practicalPurchase(name, totalBase, family, countUnit) {
   }
   // count — preserve original unit
   const unit = countUnit || (n.includes('egg') ? 'eggs' : 'whole');
-  return Math.ceil(totalBase) + ' ' + unit;
+  const n2 = Math.ceil(totalBase);
+  if (unit === 'egg' || unit === 'eggs' || unit === 'whole') return n2 + ' eggs';
+  if (n2 === 1) return n2 + ' ' + unit.replace(/s$/, '');
+  return n2 + ' ' + (unit.endsWith('s') ? unit : unit + 's');
 }
 
 function generateGroceryFromPlan() {
@@ -1000,7 +1003,13 @@ function generateGroceryFromPlan() {
     } else if (item.family === 'weight') {
       item.required = friendlyWeight(item.totalBase);
     } else {
-      item.required = Math.round(item.totalBase * 10) / 10 + ' ' + (item.countUnit || 'whole');
+      const cu = item.countUnit || 'whole';
+    const plural = (n, u) => {
+      if (u === 'egg' || u === 'eggs' || u === 'whole') return n + ' eggs';
+      if (n === 1) return n + ' ' + u.replace(/s$/, '');
+      return n + ' ' + (u.endsWith('s') ? u : u + 's');
+    };
+    item.required = plural(Math.round(item.totalBase * 10) / 10, cu);
     }
     item.qty = practicalPurchase(item.name, item.totalBase, item.family, item.countUnit);
     item.count = item.totalBase;
@@ -1068,7 +1077,7 @@ function renderRecipeModal(r, planDay, planSlot) {
     <p style="font-size:0.95rem; line-height:1.5;">${r.instructions}</p>
     <div style="display:flex; gap:8px; margin-top:16px;">
       <button type="button" onclick="toggleFavorite(${r.id})" style="flex:1; background:${isFav ? '#6E756D' : '#1A1A1A'};">${isFav ? '★ Favorited' : '☆ Favorite'}</button>
-      ${planDay ? '<button type="button" onclick="updatePlanServings(\'' + planDay + '\',\'' + planSlot + '\',-0.5)" style="flex:0;">−</button><button type="button" onclick="updatePlanServings(\'' + planDay + '\',\'' + planSlot + '\',0.5)" style="flex:0;">+</button><button type="button" class="terracotta" onclick="flagGroceryChanges(); closeRecipeModal();" style="flex:1;">Update grocery</button>' : '<button type="button" class="terracotta" onclick="addRecipeToPlan(${r.id})" style="flex:1;">Add to plan</button>'}
+      ${planDay ? `<button type="button" onclick="updatePlanServings('${planDay}','${planSlot}',-0.5)" style="flex:0;">−</button><button type="button" onclick="updatePlanServings('${planDay}','${planSlot}',0.5)" style="flex:0;">+</button><button type="button" class="terracotta" onclick="flagGroceryChanges(); closeRecipeModal();" style="flex:1;">Update grocery</button>` : `<button type="button" class="terracotta" onclick="addRecipeToPlan(${r.id})" style="flex:1;">Add to plan</button>`}
     </div>
   `;
 }
@@ -1223,8 +1232,10 @@ function flagGroceryChanges() {
   (state.grocery || []).forEach(i => { if (!i.manual) prev[i.name.toLowerCase()] = i.required; });
   generateGroceryFromPlan();
   (state.grocery || []).forEach(i => {
-    if (!i.manual && prev[i.name.toLowerCase()] && prev[i.name.toLowerCase()] !== i.required) {
+    const key = i.name.toLowerCase();
+    if (!i.manual && prev[key] && prev[key] !== i.required) {
       i.flagged = true;
+      if (i.checked) i.needsReview = true;
     }
   });
   saveState();
