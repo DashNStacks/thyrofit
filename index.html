@@ -290,16 +290,16 @@ label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem;
 
 <script>
 const RECIPES = [
-  { id:1, name:"Spinach & Tomato Egg Omelet", type:"breakfast", calories:320, protein:24, carbs:6, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["3 eggs","1 cup spinach","1/2 cup cherry tomatoes","1 tsp olive oil"], instructions:"Sauté spinach and tomatoes. Whisk eggs, pour over, cook until set." },
-  { id:2, name:"Berry Protein Smoothie", type:"breakfast", calories:280, protein:25, carbs:18, fat:12, tags:["gluten-free","dairy-free","low-carb"], ingredients:["1 scoop plant protein","1 cup berries","1 cup spinach","1 tbsp almond butter","almond milk"], instructions:"Blend all until smooth." },
-  { id:3, name:"Grilled Chicken Salad", type:"lunch", calories:420, protein:42, carbs:12, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["5 oz chicken breast","2 cups mixed greens","1/2 avocado","cherry tomatoes","olive oil + lemon"], instructions:"Grill chicken, slice over greens with avocado." },
+  { id:1, name:"Spinach & Tomato Egg Omelet", type:"breakfast", calories:320, protein:24, carbs:6, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["eggs","spinach","cherry tomatoes","olive oil"], instructions:"Sauté spinach and tomatoes. Whisk eggs, pour over, cook until set." },
+  { id:2, name:"Berry Protein Smoothie", type:"breakfast", calories:280, protein:25, carbs:18, fat:12, tags:["gluten-free","dairy-free","low-carb"], ingredients:["1 scoop plant protein","1 cup berries","spinach","1 tbsp almond butter","almond milk"], instructions:"Blend all until smooth." },
+  { id:3, name:"Grilled Chicken Salad", type:"lunch", calories:420, protein:42, carbs:12, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["chicken breast","mixed greens","avocado","cherry tomatoes","olive oil + lemon"], instructions:"Grill chicken, slice over greens with avocado." },
   { id:4, name:"Turkey Lettuce Wraps", type:"lunch", calories:380, protein:38, carbs:10, fat:20, tags:["gluten-free","dairy-free","low-carb"], ingredients:["5 oz ground turkey","butter lettuce","bell peppers","onion","garlic"], instructions:"Cook turkey with veggies. Serve in lettuce cups." },
-  { id:5, name:"Baked Salmon & Broccoli", type:"dinner", calories:480, protein:40, carbs:15, fat:28, tags:["gluten-free","dairy-free","low-carb"], ingredients:["5 oz salmon","2 cups broccoli","1 tbsp olive oil","lemon","garlic"], instructions:"Bake salmon 12-15 min at 400°F. Roast broccoli." },
-  { id:6, name:"Chicken Thighs + Cauli Rice", type:"dinner", calories:450, protein:38, carbs:14, fat:26, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["5 oz chicken thighs","2 cups cauliflower rice","zucchini","olive oil"], instructions:"Pan-sear chicken. Sauté cauliflower rice with zucchini." },
-  { id:7, name:"Eggs + Almonds", type:"snack", calories:220, protein:14, carbs:4, fat:16, tags:["gluten-free","dairy-free","low-carb"], ingredients:["2 hard-boiled eggs","1 oz almonds"], instructions:"Prep eggs ahead. Pair with almonds." },
-  { id:8, name:"Greek Yogurt & Berries", type:"snack", calories:180, protein:15, carbs:16, fat:5, tags:["gluten-free","low-carb"], ingredients:["3/4 cup plain Greek yogurt","1/2 cup berries"], instructions:"Mix and enjoy (use sparingly if dairy-sensitive)." },
-  { id:9, name:"Herb Chicken & Asparagus", type:"dinner", calories:460, protein:42, carbs:10, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["5 oz chicken breast","asparagus","olive oil","rosemary","garlic"], instructions:"Roast together at 425°F for 20 min." },
-  { id:10, name:"Avocado Egg Salad Boats", type:"lunch", calories:350, protein:20, carbs:8, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["2 eggs","1/2 avocado","celery","mustard","lettuce"], instructions:"Mash eggs with avocado. Serve in lettuce." }
+  { id:5, name:"Baked Salmon & Broccoli", type:"dinner", calories:480, protein:40, carbs:15, fat:28, tags:["gluten-free","dairy-free","low-carb"], ingredients:["salmon","broccoli","1 tbsp olive oil","lemon","garlic"], instructions:"Bake salmon 12-15 min at 400°F. Roast broccoli." },
+  { id:6, name:"Chicken Thighs + Cauli Rice", type:"dinner", calories:450, protein:38, carbs:14, fat:26, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["chicken thighs","cauliflower rice","zucchini","olive oil"], instructions:"Pan-sear chicken. Sauté cauliflower rice with zucchini." },
+  { id:7, name:"Eggs + Almonds", type:"snack", calories:220, protein:14, carbs:4, fat:16, tags:["gluten-free","dairy-free","low-carb"], ingredients:["2 hard-boiled eggs","almonds"], instructions:"Prep eggs ahead. Pair with almonds." },
+  { id:8, name:"Greek Yogurt & Berries", type:"snack", calories:180, protein:15, carbs:16, fat:5, tags:["gluten-free","low-carb"], ingredients:["plain Greek yogurt","berries"], instructions:"Mix and enjoy (use sparingly if dairy-sensitive)." },
+  { id:9, name:"Herb Chicken & Asparagus", type:"dinner", calories:460, protein:42, carbs:10, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["chicken breast","asparagus","olive oil","rosemary","garlic"], instructions:"Roast together at 425°F for 20 min." },
+  { id:10, name:"Avocado Egg Salad Boats", type:"lunch", calories:350, protein:20, carbs:8, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["eggs","avocado","celery","mustard","lettuce"], instructions:"Mash eggs with avocado. Serve in lettuce." }
 ];
 const VERSES = [
   "I can do all things through Christ who strengthens me. — Philippians 4:13",
@@ -556,8 +556,8 @@ function renderGrocery() {
       const idx = state.grocery.indexOf(item);
       return `<div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-top:1px solid #F0EDE8;">
         <div>
-          <div style="font-weight:600; font-size:1rem;">${item.name}</div>
-          <div style="font-size:0.8rem; color:#888; margin-top:2px;">${item.qty || ''}</div>
+          <div style="font-weight:600; font-size:1rem; line-height:1.2;">${item.name}</div>
+          <div style="font-size:0.78rem; color:#9A9A9A; margin-top:3px; font-weight:400;">${item.qty || '1'}</div>
         </div>
         <button type="button" onclick="confirmBought(${idx})" 
           style="background:white; color:#1A1A1A; border:1.5px solid #E0DDD8; padding:6px 14px; border-radius:20px; font-size:0.8rem; font-weight:600;">✓ Bought</button>
