@@ -433,26 +433,74 @@ function categorizeIngredient(name) {
 
 function generateGrocery() {
   if (!state.currentPlan.length) generateMealPlan();
-  const items = {};
-  state.currentPlan.forEach(m => m.ingredients.forEach(ing => {
-    const cat = categorizeIngredient(ing);
-    if (!items[ing]) items[ing] = { name: ing, checked: false, count: 0, category: cat };
-    items[ing].count++;
-  }));
-  // Keep manual items and re-categorize everything
-  const manual = (state.grocery || []).filter(i => i.manual);
-  const combined = [...Object.values(items), ...manual.filter(m => !items[m.name])];
-  state.grocery = combined.map(item => ({
-    ...item,
-    category: categorizeIngredient(item.name)
-  }));
-  saveState(); updateUI();
+
+  // Practical quantity mapping for common ingredients
+  const practical = {
+    'eggs': '1 dozen',
+    'spinach': '1 bag',
+    'cherry tomatoes': '1 container',
+    'tomatoes': '1 container',
+    'avocado': '2 whole',
+    'mixed greens': '1 container',
+    'chicken breast': '1.5 lbs',
+    'chicken thighs': '1.5 lbs',
+    'salmon': '1 package',
+    'ground turkey': '1 lb',
+    'broccoli': '1 head',
+    'asparagus': '1 bunch',
+    'zucchini': '2 whole',
+    'cauliflower rice': '1 bag',
+    'almonds': '1 bag',
+    'berries': '1 container',
+    'plain Greek yogurt': '1 container',
+    'lettuce': '1 head',
+    'bell peppers': '2 whole',
+    'onion': '1 whole',
+    'celery': '1 bunch'
+  };
+
+  const map = {};
+  state.currentPlan.forEach(meal => {
+    meal.ingredients.forEach(raw => {
+      const name = raw.trim().toLowerCase();
+      const cat = categorizeIngredient(name);
+      if (!map[name]) {
+        map[name] = {
+          name: raw.trim().replace(/^\d+\s*/, '').replace(/\d+\/?\d*\s*(cup|cups|oz|tbsp|tsp|g)?\s*/i, '').trim() || raw.trim(),
+          checked: false,
+          category: cat,
+          qty: practical[name] || practical[name.split(' ')[0]] || '1',
+          manual: false
+        };
+      }
+    });
+  });
+
+  // Preserve manual non-staple items and their checked state
+  const existing = state.grocery || [];
+  const manuals = existing.filter(i => i.manual && i.category !== 'Staples');
+  manuals.forEach(m => {
+    if (!map[m.name.toLowerCase()]) map[m.name.toLowerCase()] = m;
+  });
+
+  // Preserve checked state for matching items
+  Object.values(map).forEach(item => {
+    const prev = existing.find(e => e.name.toLowerCase() === item.name.toLowerCase());
+    if (prev) item.checked = prev.checked;
+  });
+
+  state.grocery = Object.values(map);
+  saveState();
+  updateUI();
 }
 
 function renderGrocery() {
   const tabsEl = document.getElementById('grocery-tabs');
   const container = document.getElementById('grocery-list');
   const progressEl = document.getElementById('grocery-progress');
+
+  const icons = { Produce: '🌿', Protein: '🥩', Dairy: '🥛', Pantry: '🫙', Staples: '🏠' };
+
   if (!state.grocery.length) {
     if (tabsEl) tabsEl.innerHTML = '';
     container.innerHTML = '<p style="color:#6B6B6B; padding:24px 0; text-align:center;">Add items or generate from meals.</p>';
@@ -460,9 +508,9 @@ function renderGrocery() {
     return;
   }
 
-  const order = ['All', 'Produce', 'Protein', 'Dairy', 'Pantry', 'Staples'];
+  const order = ['All', 'Produce', 'Protein', 'Dairy', 'Pantry'];
   const counts = { All: 0 };
-  state.grocery.forEach(i => {
+  state.grocery.filter(i => i.category !== 'Staples').forEach(i => {
     counts.All++;
     counts[i.category] = (counts[i.category] || 0) + 1;
   });
@@ -472,16 +520,16 @@ function renderGrocery() {
   if (tabsEl) {
     tabsEl.innerHTML = order.filter(c => c === 'All' || counts[c] > 0).map(cat => {
       const active = cat === state.groceryTab;
-      const label = cat === 'Staples' ? 'Check at Home' : cat;
       const n = counts[cat] || 0;
       return `<button type="button" onclick="setGroceryTab('${cat}')" 
         style="padding:7px 14px; border-radius:20px; border:none; font-weight:600; font-size:0.82rem; white-space:nowrap;
-        background:${active ? '#6E756D' : '#F4F6F2'}; color:${active ? 'white' : '#1A1A1A'};">${label} ${n}</button>`;
+        background:${active ? '#6E756D' : '#F4F6F2'}; color:${active ? 'white' : '#1A1A1A'};">${cat} ${n}</button>`;
     }).join('');
   }
 
-  const total = state.grocery.length;
-  const done = state.grocery.filter(i => i.checked).length;
+  const shoppingItems = state.grocery.filter(i => i.category !== 'Staples');
+  const total = shoppingItems.length;
+  const done = shoppingItems.filter(i => i.checked).length;
   const remaining = total - done;
   if (progressEl && total > 0) {
     progressEl.style.display = 'block';
@@ -490,28 +538,26 @@ function renderGrocery() {
     document.getElementById('progress-bar-fill').style.width = Math.round(done / total * 100) + '%';
   }
 
-  // Group by category for card display
-  const cats = ['Produce', 'Protein', 'Dairy', 'Pantry', 'Staples', 'Other'];
+  const cats = ['Produce', 'Protein', 'Dairy', 'Pantry', 'Other'];
   let htmlOut = '';
 
   cats.forEach(cat => {
     const items = state.grocery.filter(i => i.category === cat && (state.groceryTab === 'All' || state.groceryTab === cat));
     if (!items.length) return;
-
     const activeItems = items.filter(i => !i.checked);
-    const boughtItems = items.filter(i => i.checked);
-    const title = cat === 'Staples' ? 'Check at Home' : cat.toUpperCase();
+    if (!activeItems.length) return;
 
     htmlOut += `<div style="background:white; border:1px solid #E8E6E3; border-radius:16px; padding:4px 16px 8px; margin-bottom:14px;">
-      <div style="font-size:0.75rem; font-weight:700; color:#6E756D; letter-spacing:0.5px; padding:12px 0 8px;">${title}</div>`;
+      <div style="font-size:0.75rem; font-weight:700; color:#6E756D; letter-spacing:0.5px; padding:12px 0 8px; display:flex; align-items:center; gap:6px;">
+        ${icons[cat] || ''} ${cat.toUpperCase()}
+      </div>`;
 
     htmlOut += activeItems.map(item => {
       const idx = state.grocery.indexOf(item);
-      const qty = item.count > 1 ? item.count + ' meals' : '';
       return `<div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-top:1px solid #F0EDE8;">
         <div>
           <div style="font-weight:600; font-size:1rem;">${item.name}</div>
-          ${qty ? '<div style="font-size:0.8rem; color:#888; margin-top:2px;">' + qty + '</div>' : ''}
+          <div style="font-size:0.8rem; color:#888; margin-top:2px;">${item.qty || ''}</div>
         </div>
         <button type="button" onclick="confirmBought(${idx})" 
           style="background:white; color:#1A1A1A; border:1.5px solid #E0DDD8; padding:6px 14px; border-radius:20px; font-size:0.8rem; font-weight:600;">✓ Bought</button>
@@ -521,12 +567,28 @@ function renderGrocery() {
     htmlOut += '</div>';
   });
 
-  // Purchased section
-  const allBought = state.grocery.filter(i => i.checked);
-  if (allBought.length) {
-    htmlOut += `<details style="background:white; border:1px solid #E8E6E3; border-radius:16px; padding:12px 16px; margin-top:8px;">
-      <summary style="cursor:pointer; font-weight:600; color:#6E756D;">Purchased (${allBought.length})</summary>
-      <div style="margin-top:8px;">` + allBought.map(item => {
+  // Check at Home (Staples) - separate, with + Add
+  const staples = state.grocery.filter(i => i.category === 'Staples');
+  if (staples.length) {
+    htmlOut += `<div style="background:white; border:1px solid #E8E6E3; border-radius:16px; padding:12px 16px; margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div style="font-weight:700; color:#C17A5B; display:flex; align-items:center; gap:6px;">🏠 Check at Home</div>
+        <span style="font-size:0.8rem; color:#888;">${staples.length} staples</span>
+      </div>` + staples.map(item => {
+        const idx = state.grocery.indexOf(item);
+        return `<div style="display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-top:1px solid #F0EDE8;">
+          <span>${item.name}</span>
+          <button type="button" onclick="addStapleToList(${idx})" style="background:none; border:none; color:#6E756D; font-weight:600; font-size:0.85rem;">+ Add</button>
+        </div>`;
+      }).join('') + '</div>';
+  }
+
+  // Purchased
+  const bought = state.grocery.filter(i => i.checked && i.category !== 'Staples');
+  if (bought.length) {
+    htmlOut += `<details style="background:white; border:1px solid #E8E6E3; border-radius:16px; padding:12px 16px;">
+      <summary style="cursor:pointer; font-weight:600; color:#6E756D;">✓ Purchased (${bought.length})</summary>
+      <div style="margin-top:8px;">` + bought.map(item => {
         const idx = state.grocery.indexOf(item);
         return `<div style="display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-top:1px solid #F0EDE8; opacity:0.7;">
           <span style="text-decoration:line-through;">${item.name}</span>
@@ -538,6 +600,19 @@ function renderGrocery() {
   container.innerHTML = htmlOut || '<p style="color:#6B6B6B; padding:20px 0; text-align:center;">No items in this view.</p>';
 }
 
+function addStapleToList(idx) {
+  const item = state.grocery[idx];
+  item.category = 'Pantry';
+  item.qty = item.qty || '1';
+  saveState();
+  renderGrocery();
+}
+
+function setGroceryTab(cat) {
+  state.groceryTab = cat;
+  saveState();
+  renderGrocery();
+}
 function setGroceryTab(cat) {
   state.groceryTab = cat;
   saveState();
