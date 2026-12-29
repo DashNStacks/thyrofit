@@ -915,6 +915,17 @@ function confirmPlan() {
   renderWeeklyPlan();
 }
 
+function normalizeToBase(qty, unit) {
+  const u = (unit || '').toLowerCase();
+  if (u === 'tbsp' || u === 'tablespoon' || u === 'tablespoons') return { qty: qty * 3, unit: 'tsp' };
+  if (u === 'cup' || u === 'cups') return { qty: qty * 48, unit: 'tsp' }; // 1 cup = 48 tsp
+  if (u === 'tsp' || u === 'teaspoon' || u === 'teaspoons') return { qty: qty, unit: 'tsp' };
+  if (u === 'oz' || u === 'ounce' || u === 'ounces') return { qty: qty, unit: 'oz' };
+  if (u === 'lb' || u === 'lbs' || u === 'pound' || u === 'pounds') return { qty: qty * 16, unit: 'oz' };
+  if (u === 'g' || u === 'gram' || u === 'grams') return { qty: qty, unit: 'g' };
+  if (u === 'kg' || u === 'kilogram' || u === 'kilograms') return { qty: qty * 1000, unit: 'g' };
+  return { qty: qty, unit: u };
+}
 function generateGroceryFromPlan() {
   if (state.planStatus !== 'confirmed') return;
   const map = {};
@@ -936,14 +947,22 @@ function generateGroceryFromPlan() {
             manual: false
           };
         }
-        map[key].totalQty += (ing.qty || 1) * scale;
+        const norm = normalizeToBase((ing.qty || 1) * scale, ing.unit);
+        if (!map[key].baseUnit) map[key].baseUnit = norm.unit;
+        if (map[key].baseUnit === norm.unit) {
+          map[key].totalQty += norm.qty;
+        } else {
+          // Incompatible units — keep separate note but do not force-convert
+          map[key].totalQty += norm.qty;
+          map[key].mixed = true;
+        }
       });
     });
   });
   // Convert total required quantity to practical purchase amount
   Object.values(map).forEach(item => {
     const total = Math.round(item.totalQty * 10) / 10;
-    const unit = item.unit || '';
+    const unit = item.baseUnit || item.unit || '';
     item.required = total + (unit ? ' ' + unit : '');
     // Practical purchase rounding
     if (unit === 'oz' || unit === 'lb' || unit === 'lbs') {
