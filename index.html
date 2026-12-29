@@ -205,11 +205,13 @@ label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem;
 
   <section id="progress" class="tab">
     <div class="card">
-      <label>Log Weight (lbs)</label>
+      <h3>Log Weight</h3>
+      <p style="font-size:0.9rem; color:var(--text-light); margin-bottom:8px;">Date is saved automatically with each entry.</p>
+      <label>Weight (lbs)</label>
       <input type="number" id="weight-input" step="0.1" placeholder="e.g. 138.5">
-      <button onclick="logWeight()">Log Weight</button>
-      <canvas id="weight-chart" width="300" height="140" style="width:100%; margin-top:12px;"></canvas>
-      <div id="weight-history" style="margin-top:12px; font-size:0.9rem; color:var(--text-light);"></div>
+      <button onclick="logWeight()">Log Today’s Weight</button>
+      <canvas id="weight-chart" width="300" height="140" style="width:100%; margin-top:16px;"></canvas>
+      <div id="weight-history" style="margin-top:16px; font-size:0.9rem;"></div>
     </div>
   </section>
 
@@ -421,12 +423,27 @@ function logWeight() {
 }
 function renderProgress() {
   const hist = document.getElementById('weight-history');
-  if (!state.logs.weights.length) { hist.innerHTML = 'No weights logged yet.'; return; }
-  hist.innerHTML = state.logs.weights.slice(-7).reverse().map(w => w.date + ': ' + w.weight + ' lbs').join('<br>');
+  if (!state.logs.weights.length) { 
+    hist.innerHTML = 'No weights logged yet. Enter a weight above to start tracking.'; 
+    return; 
+  }
+  // Show most recent entries with clear dates
+  const recent = state.logs.weights.slice(-10).reverse();
+  hist.innerHTML = '<strong style="display:block; margin-bottom:8px;">Recent entries</strong>' + 
+    recent.map(w => {
+      const d = new Date(w.date + 'T12:00:00');
+      const formatted = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      return `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #eee;">
+        <span>${formatted}</span>
+        <span style="font-weight:600;">${w.weight} lbs</span>
+      </div>`;
+    }).join('');
+
+  // Simple chart
   const canvas = document.getElementById('weight-chart');
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  const data = state.logs.weights.slice(-10);
+  const data = state.logs.weights.slice(-12);
   if (data.length < 2) return;
   const min = Math.min(...data.map(d=>d.weight)) - 2;
   const max = Math.max(...data.map(d=>d.weight)) + 2;
@@ -434,8 +451,8 @@ function renderProgress() {
   ctx.lineWidth = 2;
   ctx.beginPath();
   data.forEach((d,i) => {
-    const x = (i / (data.length-1)) * (canvas.width-20) + 10;
-    const y = canvas.height - 10 - ((d.weight-min)/(max-min)) * (canvas.height-20);
+    const x = (i / (data.length-1)) * (canvas.width-30) + 15;
+    const y = canvas.height - 15 - ((d.weight-min)/(max-min)) * (canvas.height-30);
     if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
   });
   ctx.stroke();
