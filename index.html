@@ -291,12 +291,12 @@ label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem;
 <script>
 const RECIPES = [
   { id:1, name:"Spinach & Tomato Egg Omelet", type:"breakfast", calories:320, protein:24, carbs:6, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["eggs","spinach","cherry tomatoes","olive oil"], instructions:"Sauté spinach and tomatoes. Whisk eggs, pour over, cook until set." },
-  { id:2, name:"Berry Protein Smoothie", type:"breakfast", calories:280, protein:25, carbs:18, fat:12, tags:["gluten-free","dairy-free","low-carb"], ingredients:["1 scoop plant protein","1 cup berries","spinach","1 tbsp almond butter","almond milk"], instructions:"Blend all until smooth." },
-  { id:3, name:"Grilled Chicken Salad", type:"lunch", calories:420, protein:42, carbs:12, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["chicken breast","mixed greens","avocado","cherry tomatoes","olive oil + lemon"], instructions:"Grill chicken, slice over greens with avocado." },
-  { id:4, name:"Turkey Lettuce Wraps", type:"lunch", calories:380, protein:38, carbs:10, fat:20, tags:["gluten-free","dairy-free","low-carb"], ingredients:["5 oz ground turkey","butter lettuce","bell peppers","onion","garlic"], instructions:"Cook turkey with veggies. Serve in lettuce cups." },
-  { id:5, name:"Baked Salmon & Broccoli", type:"dinner", calories:480, protein:40, carbs:15, fat:28, tags:["gluten-free","dairy-free","low-carb"], ingredients:["salmon","broccoli","1 tbsp olive oil","lemon","garlic"], instructions:"Bake salmon 12-15 min at 400°F. Roast broccoli." },
+  { id:2, name:"Berry Protein Smoothie", type:"breakfast", calories:280, protein:25, carbs:18, fat:12, tags:["gluten-free","dairy-free","low-carb"], ingredients:["plant protein","berries","spinach","almond butter","almond milk"], instructions:"Blend all until smooth." },
+  { id:3, name:"Grilled Chicken Salad", type:"lunch", calories:420, protein:42, carbs:12, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["chicken breast","mixed greens","avocado","cherry tomatoes","olive oil, lemon"], instructions:"Grill chicken, slice over greens with avocado." },
+  { id:4, name:"Turkey Lettuce Wraps", type:"lunch", calories:380, protein:38, carbs:10, fat:20, tags:["gluten-free","dairy-free","low-carb"], ingredients:["ground turkey","butter lettuce","bell peppers","onion","garlic"], instructions:"Cook turkey with veggies. Serve in lettuce cups." },
+  { id:5, name:"Baked Salmon & Broccoli", type:"dinner", calories:480, protein:40, carbs:15, fat:28, tags:["gluten-free","dairy-free","low-carb"], ingredients:["salmon","broccoli","olive oil","lemon","garlic"], instructions:"Bake salmon 12-15 min at 400°F. Roast broccoli." },
   { id:6, name:"Chicken Thighs + Cauli Rice", type:"dinner", calories:450, protein:38, carbs:14, fat:26, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["chicken thighs","cauliflower rice","zucchini","olive oil"], instructions:"Pan-sear chicken. Sauté cauliflower rice with zucchini." },
-  { id:7, name:"Eggs + Almonds", type:"snack", calories:220, protein:14, carbs:4, fat:16, tags:["gluten-free","dairy-free","low-carb"], ingredients:["2 hard-boiled eggs","almonds"], instructions:"Prep eggs ahead. Pair with almonds." },
+  { id:7, name:"Eggs + Almonds", type:"snack", calories:220, protein:14, carbs:4, fat:16, tags:["gluten-free","dairy-free","low-carb"], ingredients:["hard-boiled eggs","almonds"], instructions:"Prep eggs ahead. Pair with almonds." },
   { id:8, name:"Greek Yogurt & Berries", type:"snack", calories:180, protein:15, carbs:16, fat:5, tags:["gluten-free","low-carb"], ingredients:["plain Greek yogurt","berries"], instructions:"Mix and enjoy (use sparingly if dairy-sensitive)." },
   { id:9, name:"Herb Chicken & Asparagus", type:"dinner", calories:460, protein:42, carbs:10, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["chicken breast","asparagus","olive oil","rosemary","garlic"], instructions:"Roast together at 425°F for 20 min." },
   { id:10, name:"Avocado Egg Salad Boats", type:"lunch", calories:350, protein:20, carbs:8, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["eggs","avocado","celery","mustard","lettuce"], instructions:"Mash eggs with avocado. Serve in lettuce." }
@@ -317,7 +317,7 @@ let state = {
 };
 
 function loadState() {
-  const saved = localStorage.getItem('thyrofit1');
+  const saved = localStorage.getItem('thyrofit2');
   if (saved) state = { ...state, ...JSON.parse(saved) };
   const today = new Date().toISOString().slice(0,10);
   if (state.lastDate !== today) {
@@ -326,7 +326,7 @@ function loadState() {
   }
   updateUI();
 }
-function saveState() { localStorage.setItem('thyrofit1', JSON.stringify(state)); }
+function saveState() { localStorage.setItem('thyrofit2', JSON.stringify(state)); }
 
 function switchTab(tabId) {
   document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
@@ -457,25 +457,31 @@ function generateGrocery() {
     onion: '1 whole',
     celery: '1 bunch',
     garlic: '1 head',
-    lemon: '2 whole'
+    lemon: '2 whole',
+    'plant protein': '1 container',
+    'almond butter': '1 jar',
+    'almond milk': '1 carton',
+    'olive oil': 'check pantry',
+    rosemary: 'check pantry',
+    mustard: 'check pantry'
   };
 
   function cleanName(raw) {
-    return raw.toLowerCase()
-      .replace(/\d+(\.\d+)?\s*(oz|cup|cups|tbsp|tsp|g|lb|lbs|head|bunch|container|bag|whole|package)?/gi, '')
-      .replace(/[^a-z\s]/g, '')
+    return String(raw).toLowerCase()
+      .replace(/\d+(\.\d+)?\s*(scoop|cup|cups|tbsp|tsp|oz|g|lb|lbs|head|bunch|container|bag|whole|package)?/gi, '')
+      .replace(/[^a-z\s]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
   }
 
   const map = {};
   state.currentPlan.forEach(meal => {
-    meal.ingredients.forEach(raw => {
+    (meal.ingredients || []).forEach(raw => {
       const key = cleanName(raw);
-      if (!key) return;
+      if (!key || key.length < 2) return;
       const cat = categorizeIngredient(key);
+      const display = key.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
       if (!map[key]) {
-        const display = key.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
         map[key] = {
           name: display,
           checked: false,
@@ -487,15 +493,11 @@ function generateGrocery() {
     });
   });
 
-  // Preserve manual items and checked state
-  const existing = state.grocery || [];
-  existing.filter(i => i.manual).forEach(m => {
+  // Keep only true manual items that aren't already generated
+  const manuals = (state.grocery || []).filter(i => i.manual);
+  manuals.forEach(m => {
     const k = cleanName(m.name);
-    if (k && !map[k]) map[k] = m;
-  });
-  Object.values(map).forEach(item => {
-    const prev = existing.find(e => cleanName(e.name) === cleanName(item.name));
-    if (prev) item.checked = prev.checked;
+    if (k && !map[k]) map[k] = { ...m, name: m.name };
   });
 
   state.grocery = Object.values(map);
