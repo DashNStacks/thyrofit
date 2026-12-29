@@ -361,16 +361,16 @@ label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem;
 
 <script>
 const RECIPES = [
-  { id:1, name:"Spinach & Tomato Egg Omelet", type:"breakfast", calories:320, protein:24, carbs:6, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["eggs","spinach","cherry tomatoes","olive oil"], instructions:"Sauté spinach and tomatoes. Whisk eggs, pour over, cook until set." },
-  { id:2, name:"Berry Protein Smoothie", type:"breakfast", calories:280, protein:25, carbs:18, fat:12, tags:["gluten-free","dairy-free","low-carb"], ingredients:["plant protein","berries","spinach","almond butter","almond milk"], instructions:"Blend all until smooth." },
-  { id:3, name:"Grilled Chicken Salad", type:"lunch", calories:420, protein:42, carbs:12, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["chicken breast","mixed greens","avocado","cherry tomatoes","olive oil, lemon"], instructions:"Grill chicken, slice over greens with avocado." },
-  { id:4, name:"Turkey Lettuce Wraps", type:"lunch", calories:380, protein:38, carbs:10, fat:20, tags:["gluten-free","dairy-free","low-carb"], ingredients:["ground turkey","butter lettuce","bell peppers","onion","garlic"], instructions:"Cook turkey with veggies. Serve in lettuce cups." },
-  { id:5, name:"Baked Salmon & Broccoli", type:"dinner", calories:480, protein:40, carbs:15, fat:28, tags:["gluten-free","dairy-free","low-carb"], ingredients:["salmon","broccoli","olive oil","lemon","garlic"], instructions:"Bake salmon 12-15 min at 400°F. Roast broccoli." },
-  { id:6, name:"Chicken Thighs + Cauli Rice", type:"dinner", calories:450, protein:38, carbs:14, fat:26, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["chicken thighs","cauliflower rice","zucchini","olive oil"], instructions:"Pan-sear chicken. Sauté cauliflower rice with zucchini." },
-  { id:7, name:"Eggs + Almonds", type:"snack", calories:220, protein:14, carbs:4, fat:16, tags:["gluten-free","dairy-free","low-carb"], ingredients:["hard-boiled eggs","almonds"], instructions:"Prep eggs ahead. Pair with almonds." },
-  { id:8, name:"Greek Yogurt & Berries", type:"snack", calories:180, protein:15, carbs:16, fat:5, tags:["gluten-free","low-carb"], ingredients:["plain Greek yogurt","berries"], instructions:"Mix and enjoy (use sparingly if dairy-sensitive)." },
-  { id:9, name:"Herb Chicken & Asparagus", type:"dinner", calories:460, protein:42, carbs:10, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["chicken breast","asparagus","olive oil","rosemary","garlic"], instructions:"Roast together at 425°F for 20 min." },
-  { id:10, name:"Avocado Egg Salad Boats", type:"lunch", calories:350, protein:20, carbs:8, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["eggs","avocado","celery","mustard","lettuce"], instructions:"Mash eggs with avocado. Serve in lettuce." }
+  { id:1, name:"Spinach & Tomato Egg Omelet", type:"breakfast", servings:1, prepTime:15, calories:320, protein:24, carbs:6, fat:22, fiber:2, tags:["gluten-free","dairy-aware","low-carb","high-protein"], ingredients:[{name:"eggs",qty:3,unit:"whole"},{name:"spinach",qty:1,unit:"cup"},{name:"cherry tomatoes",qty:0.5,unit:"cup"},{name:"olive oil",qty:1,unit:"tsp"}], instructions:"Sauté spinach and tomatoes in oil. Whisk eggs, pour over, cook until set. Fold and serve.", source:"library" },
+  { id:2, name:"Berry Protein Smoothie", type:"breakfast", servings:1, prepTime:5, calories:280, protein:25, carbs:18, fat:12, fiber:4, tags:["gluten-free","dairy-free","low-carb","high-protein"], ingredients:[{name:"plant protein",qty:1,unit:"scoop"},{name:"berries",qty:1,unit:"cup"},{name:"spinach",qty:1,unit:"cup"},{name:"almond butter",qty:1,unit:"tbsp"},{name:"almond milk",qty:1,unit:"cup"}], instructions:"Blend all ingredients until smooth.", source:"library" },
+  { id:3, name:"Grilled Chicken Salad", type:"lunch", servings:1, prepTime:20, calories:420, protein:42, carbs:12, fat:22, fiber:5, tags:["gluten-free","dairy-aware","low-carb","high-protein"], ingredients:[{name:"chicken breast",qty:5,unit:"oz"},{name:"mixed greens",qty:2,unit:"cups"},{name:"avocado",qty:0.5,unit:"whole"},{name:"cherry tomatoes",qty:0.5,unit:"cup"},{name:"olive oil",qty:1,unit:"tbsp"},{name:"lemon",qty:0.5,unit:"whole"}], instructions:"Grill chicken, slice. Toss greens with oil and lemon. Top with chicken, avocado, and tomatoes.", source:"library" },
+  { id:4, name:"Turkey Lettuce Wraps", type:"lunch", servings:1, prepTime:15, calories:380, protein:38, carbs:10, fat:20, fiber:3, tags:["gluten-free","dairy-free","low-carb","high-protein"], ingredients:[{name:"ground turkey",qty:5,unit:"oz"},{name:"butter lettuce",qty:4,unit:"leaves"},{name:"bell peppers",qty:0.5,unit:"whole"},{name:"onion",qty:0.25,unit:"whole"},{name:"garlic",qty:1,unit:"clove"}], instructions:"Cook turkey with peppers, onion, and garlic. Serve in lettuce cups.", source:"library" },
+  { id:5, name:"Baked Salmon & Broccoli", type:"dinner", servings:1, prepTime:25, calories:480, protein:40, carbs:15, fat:28, fiber:4, tags:["gluten-free","dairy-free","low-carb","high-protein"], ingredients:[{name:"salmon",qty:5,unit:"oz"},{name:"broccoli",qty:1.5,unit:"cups"},{name:"olive oil",qty:1,unit:"tbsp"},{name:"lemon",qty:0.5,unit:"whole"},{name:"garlic",qty:1,unit:"clove"}], instructions:"Place salmon and broccoli on sheet pan. Drizzle with oil, lemon, garlic. Bake 12-15 min at 400°F.", source:"library" },
+  { id:6, name:"Chicken Thighs + Cauli Rice", type:"dinner", servings:1, prepTime:25, calories:450, protein:38, carbs:14, fat:26, fiber:3, tags:["gluten-free","dairy-aware","low-carb","high-protein"], ingredients:[{name:"chicken thighs",qty:5,unit:"oz"},{name:"cauliflower rice",qty:1.5,unit:"cups"},{name:"zucchini",qty:0.5,unit:"whole"},{name:"olive oil",qty:1,unit:"tbsp"}], instructions:"Pan-sear chicken. Sauté cauliflower rice with zucchini in oil.", source:"library" },
+  { id:7, name:"Eggs + Almonds", type:"snack", servings:1, prepTime:5, calories:220, protein:14, carbs:4, fat:16, fiber:2, tags:["gluten-free","dairy-free","low-carb","high-protein"], ingredients:[{name:"hard-boiled eggs",qty:2,unit:"whole"},{name:"almonds",qty:1,unit:"oz"}], instructions:"Prep eggs ahead. Pair with almonds.", source:"library" },
+  { id:8, name:"Greek Yogurt & Berries", type:"snack", servings:1, prepTime:2, calories:180, protein:15, carbs:16, fat:5, fiber:2, tags:["gluten-free","low-carb"], ingredients:[{name:"plain Greek yogurt",qty:0.75,unit:"cup"},{name:"berries",qty:0.5,unit:"cup"}], instructions:"Mix and enjoy. Use sparingly if dairy-sensitive.", source:"library" },
+  { id:9, name:"Herb Chicken & Asparagus", type:"dinner", servings:1, prepTime:25, calories:460, protein:42, carbs:10, fat:26, fiber:3, tags:["gluten-free","dairy-free","low-carb","high-protein"], ingredients:[{name:"chicken breast",qty:5,unit:"oz"},{name:"asparagus",qty:1,unit:"bunch"},{name:"olive oil",qty:1,unit:"tbsp"},{name:"rosemary",qty:1,unit:"tsp"},{name:"garlic",qty:1,unit:"clove"}], instructions:"Toss together and roast at 425°F for 20 min.", source:"library" },
+  { id:10, name:"Avocado Egg Salad Boats", type:"lunch", servings:1, prepTime:10, calories:350, protein:20, carbs:8, fat:26, fiber:5, tags:["gluten-free","dairy-free","low-carb"], ingredients:[{name:"eggs",qty:2,unit:"whole"},{name:"avocado",qty:0.5,unit:"whole"},{name:"celery",qty:0.25,unit:"cup"},{name:"mustard",qty:1,unit:"tsp"},{name:"lettuce",qty:2,unit:"leaves"}], instructions:"Mash eggs with avocado, celery, and mustard. Serve in lettuce.", source:"library" }
 ];
 const VERSES = [
   "I can do all things through Christ who strengthens me. — Philippians 4:13",
@@ -387,7 +387,9 @@ let state = {
   currentPlan: [],
   variety: { breakfast: 3, lunch: 3, dinner: 4, snack: 2 },
   weeklyPlan: {},
-  nutritionTargets: { calories: 1700, protein: 110, carbs: 120, fat: 60, fiber: 25 }
+  nutritionTargets: { calories: 1700, protein: 110, carbs: 120, fat: 60, fiber: 25 },
+  favorites: [],
+  profileId: "default"
 };
 
 function loadState() {
@@ -905,11 +907,96 @@ function renderFoodLog() {
 }
 
 
+
+let currentRecipeServings = 1;
+function openRecipe(id, from) {
+  const r = RECIPES.find(x => x.id === id);
+  if (!r) return;
+  currentRecipeServings = r.servings || 1;
+  document.getElementById('modal-title').textContent = r.name;
+  renderRecipeModal(r);
+  document.getElementById('recipe-modal').style.display = 'flex';
+}
+function closeRecipeModal() {
+  document.getElementById('recipe-modal').style.display = 'none';
+}
+function renderRecipeModal(r) {
+  const scale = currentRecipeServings / (r.servings || 1);
+  const ings = (r.ingredients || []).map(i => {
+    const q = Math.round(i.qty * scale * 10) / 10;
+    return `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #F0EDE8;"><span>${i.name}</span><span style="color:#6B6B6B;">${q} ${i.unit}</span></div>`;
+  }).join('');
+  const isFav = (state.favorites || []).includes(r.id);
+  document.getElementById('modal-body').innerHTML = `
+    <p style="color:#6B6B6B; font-size:0.85rem; margin:0 0 12px;">${r.prepTime || '?'} min • ${r.type} • ${r.tags.join(', ')}</p>
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+      <span>Servings</span>
+      <button type="button" onclick="adjustServings(${r.id},-0.5)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;">−</button>
+      <span id="servings-display">${currentRecipeServings}</span>
+      <button type="button" onclick="adjustServings(${r.id},0.5)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;">+</button>
+    </div>
+    <div style="background:#F4F6F2; border-radius:12px; padding:12px; margin-bottom:12px; font-size:0.9rem;">
+      <strong>Nutrition (est.)</strong><br>
+      ${Math.round(r.calories * scale)} kcal • ${Math.round(r.protein * scale)}g protein • ${Math.round(r.carbs * scale)}g carbs • ${Math.round(r.fat * scale)}g fat • ${Math.round((r.fiber||0) * scale)}g fiber
+    </div>
+    <h4 style="margin:12px 0 6px;">Ingredients</h4>
+    ${ings}
+    <h4 style="margin:12px 0 6px;">Instructions</h4>
+    <p style="font-size:0.95rem; line-height:1.5;">${r.instructions}</p>
+    <div style="display:flex; gap:8px; margin-top:16px;">
+      <button type="button" onclick="toggleFavorite(${r.id})" style="flex:1; background:${isFav ? '#6E756D' : '#1A1A1A'};">${isFav ? '★ Favorited' : '☆ Favorite'}</button>
+      <button type="button" class="terracotta" onclick="addRecipeToPlan(${r.id})" style="flex:1;">Add to plan</button>
+    </div>
+  `;
+}
+function adjustServings(id, delta) {
+  currentRecipeServings = Math.max(0.5, currentRecipeServings + delta);
+  const r = RECIPES.find(x => x.id === id);
+  renderRecipeModal(r);
+}
+function toggleFavorite(id) {
+  if (!state.favorites) state.favorites = [];
+  const i = state.favorites.indexOf(id);
+  if (i >= 0) state.favorites.splice(i, 1);
+  else state.favorites.push(id);
+  saveState();
+  const r = RECIPES.find(x => x.id === id);
+  renderRecipeModal(r);
+  renderRecipes();
+}
+function addRecipeToPlan(id) {
+  alert('Added to plan (full integration in next increment).');
+  closeRecipeModal();
+}
+function renderRecipes() {
+  const q = (document.getElementById('recipe-search') ? document.getElementById('recipe-search').value : '').toLowerCase();
+  const list = document.getElementById('recipe-list');
+  if (!list) return;
+  const filtered = RECIPES.filter(r => r.name.toLowerCase().includes(q) || r.ingredients.some(i => i.name.toLowerCase().includes(q)));
+  list.innerHTML = filtered.map(r => {
+    const isFav = (state.favorites || []).includes(r.id);
+    return `<div onclick="openRecipe(${r.id})" style="padding:12px 0; border-bottom:1px solid #F0EDE8; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
+      <div><strong>${r.name}</strong><div style="font-size:0.85rem; color:#6B6B6B;">${r.calories} kcal • ${r.protein}g protein • ${r.prepTime} min</div></div>
+      <span style="color:${isFav ? '#B17B62' : '#D4D0CB'}; font-size:1.2rem;">${isFav ? '★' : '☆'}</span>
+    </div>`;
+  }).join('') || '<p style="color:#6B6B6B;">No recipes found.</p>';
+}
+
 window.onload = () => { 
   loadState(); 
   if (!state.currentPlan.length) generateMealPlan(); 
   else if (!state.grocery.length) generateGrocery(); 
 };
 </script>
+
+<div id="recipe-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:100; align-items:flex-end; justify-content:center;">
+  <div style="background:white; width:100%; max-width:480px; border-radius:16px 16px 0 0; max-height:90vh; overflow-y:auto; padding:20px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 id="modal-title" style="margin:0;"></h3>
+      <button type="button" onclick="closeRecipeModal()" style="background:none; border:none; font-size:1.4rem; color:#6B6B6B;">×</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
 </body>
 </html>
