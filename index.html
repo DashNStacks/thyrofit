@@ -383,25 +383,65 @@ function swapMeal(i) {
   const opts = filterRecipes(type).filter(r => r.id !== state.currentPlan[i].id);
   if (opts.length) { state.currentPlan[i] = opts[Math.floor(Math.random()*opts.length)]; saveState(); updateUI(); }
 }
+function categorizeIngredient(name) {
+  const n = name.toLowerCase();
+  if (n.match(/egg|yogurt|cheese|milk|butter|cream/)) return 'Dairy';
+  if (n.match(/chicken|turkey|salmon|beef|fish|meat|protein|thigh/)) return 'Protein';
+  if (n.match(/spinach|broccoli|tomato|avocado|lettuce|zucchini|asparagus|pepper|onion|garlic|berry|berries|lemon|celery/)) return 'Produce';
+  if (n.match(/oil|almond|quinoa|rice|oat|nut|seed|spice|garlic|olive/)) return 'Pantry';
+  return 'Other';
+}
+
 function generateGrocery() {
   if (!state.currentPlan.length) generateMealPlan();
   const items = {};
-  state.currentPlan.forEach(m => m.ingredients.forEach(ing => items[ing] = (items[ing]||0)+1));
-  state.grocery = Object.keys(items).map(name => ({name, checked:false, count:items[name]}));
+  state.currentPlan.forEach(m => m.ingredients.forEach(ing => {
+    const cat = categorizeIngredient(ing);
+    if (!items[ing]) items[ing] = { name: ing, checked: false, count: 0, category: cat };
+    items[ing].count++;
+  }));
+  // Keep any manual items that aren't already in the list
+  const manual = (state.grocery || []).filter(i => i.manual);
+  state.grocery = [...Object.values(items), ...manual.filter(m => !items[m.name])];
   saveState(); updateUI();
 }
+
 function renderGrocery() {
   const list = document.getElementById('grocery-list');
-  list.innerHTML = state.grocery.map((item,i) => `
-    <li><label><input type="checkbox" ${item.checked?'checked':''} onchange="toggleGrocery(${i})"> ${item.name}${item.count>1?' (x'+item.count+')':''}</label></li>
-  `).join('') || '<p style="color:var(--text-light)">Generate a meal plan first, or add items manually.</p>';
+  if (!state.grocery.length) {
+    list.innerHTML = '<p style="color:var(--text-light); padding:12px 0;">Generate a meal plan first, or add items manually.</p>';
+    return;
+  }
+  const categories = ['Produce', 'Protein', 'Dairy', 'Pantry', 'Other'];
+  let html = '';
+  categories.forEach(cat => {
+    const items = state.grocery.filter(i => (i.category || 'Other') === cat);
+    if (!items.length) return;
+    html += `<div style="margin-top:16px; margin-bottom:6px; font-weight:700; color:#6E756D; font-size:0.95rem;">${cat}</div>`;
+    html += items.map((item, idx) => {
+      const realIndex = state.grocery.indexOf(item);
+      return `<li style="padding:8px 0; border-bottom:1px solid #eee; list-style:none;">
+        <label style="display:flex; align-items:center; gap:10px;">
+          <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleGrocery(${realIndex})">
+          <span>${item.name}${item.count > 1 ? ' (x' + item.count + ')' : ''}</span>
+        </label>
+      </li>`;
+    }).join('');
+  });
+  list.innerHTML = html || '<p style="color:var(--text-light)">No items yet.</p>';
 }
 function toggleGrocery(i) { state.grocery[i].checked = !state.grocery[i].checked; saveState(); }
 function addGroceryItem() {
   const input = document.getElementById('new-grocery-item');
   const name = input.value.trim();
   if (name) {
-    state.grocery.push({ name, checked: false, count: 1, manual: true });
+    state.grocery.push({ 
+      name, 
+      checked: false, 
+      count: 1, 
+      manual: true, 
+      category: categorizeIngredient(name) 
+    });
     input.value = '';
     saveState();
     updateUI();
