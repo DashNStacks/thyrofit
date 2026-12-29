@@ -434,58 +434,67 @@ function categorizeIngredient(name) {
 function generateGrocery() {
   if (!state.currentPlan.length) generateMealPlan();
 
-  // Practical quantity mapping for common ingredients
   const practical = {
-    'eggs': '1 dozen',
-    'spinach': '1 bag',
+    eggs: '1 dozen',
+    spinach: '1 bag',
     'cherry tomatoes': '1 container',
-    'tomatoes': '1 container',
-    'avocado': '2 whole',
+    tomatoes: '1 container',
+    avocado: '2 whole',
     'mixed greens': '1 container',
     'chicken breast': '1.5 lbs',
     'chicken thighs': '1.5 lbs',
-    'salmon': '1 package',
+    salmon: '1 package',
     'ground turkey': '1 lb',
-    'broccoli': '1 head',
-    'asparagus': '1 bunch',
-    'zucchini': '2 whole',
+    broccoli: '1 head',
+    asparagus: '1 bunch',
+    zucchini: '2 whole',
     'cauliflower rice': '1 bag',
-    'almonds': '1 bag',
-    'berries': '1 container',
-    'plain Greek yogurt': '1 container',
-    'lettuce': '1 head',
+    almonds: '1 bag',
+    berries: '1 container',
+    'plain greek yogurt': '1 container',
+    lettuce: '1 head',
     'bell peppers': '2 whole',
-    'onion': '1 whole',
-    'celery': '1 bunch'
+    onion: '1 whole',
+    celery: '1 bunch',
+    garlic: '1 head',
+    lemon: '2 whole'
   };
+
+  function cleanName(raw) {
+    return raw.toLowerCase()
+      .replace(/\d+(\.\d+)?\s*(oz|cup|cups|tbsp|tsp|g|lb|lbs|head|bunch|container|bag|whole|package)?/gi, '')
+      .replace(/[^a-z\s]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
 
   const map = {};
   state.currentPlan.forEach(meal => {
     meal.ingredients.forEach(raw => {
-      const name = raw.trim().toLowerCase();
-      const cat = categorizeIngredient(name);
-      if (!map[name]) {
-        map[name] = {
-          name: raw.trim().replace(/^\d+\s*/, '').replace(/\d+\/?\d*\s*(cup|cups|oz|tbsp|tsp|g)?\s*/i, '').trim() || raw.trim(),
+      const key = cleanName(raw);
+      if (!key) return;
+      const cat = categorizeIngredient(key);
+      if (!map[key]) {
+        const display = key.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        map[key] = {
+          name: display,
           checked: false,
           category: cat,
-          qty: practical[name] || practical[name.split(' ')[0]] || '1',
+          qty: practical[key] || '1',
           manual: false
         };
       }
     });
   });
 
-  // Preserve manual non-staple items and their checked state
+  // Preserve manual items and checked state
   const existing = state.grocery || [];
-  const manuals = existing.filter(i => i.manual && i.category !== 'Staples');
-  manuals.forEach(m => {
-    if (!map[m.name.toLowerCase()]) map[m.name.toLowerCase()] = m;
+  existing.filter(i => i.manual).forEach(m => {
+    const k = cleanName(m.name);
+    if (k && !map[k]) map[k] = m;
   });
-
-  // Preserve checked state for matching items
   Object.values(map).forEach(item => {
-    const prev = existing.find(e => e.name.toLowerCase() === item.name.toLowerCase());
+    const prev = existing.find(e => cleanName(e.name) === cleanName(item.name));
     if (prev) item.checked = prev.checked;
   });
 
