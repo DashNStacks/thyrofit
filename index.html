@@ -134,6 +134,8 @@ textarea { min-height: 80px; resize: vertical; }
 label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem; }
 .checkbox-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
 .checkbox-row input { width: auto; }
+#grocery-list { list-style: none; }
+#grocery-list li { padding: 10px 0; border-bottom: 1px solid var(--border); }
 </style>
 </head>
 <body>
@@ -185,6 +187,7 @@ label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem;
       <input type="text" id="new-grocery-item" placeholder="Add item manually..." style="flex:1; margin:0;">
       <button onclick="addGroceryItem()">Add</button>
     </div>
+    <div id="grocery-tabs" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; margin-bottom:8px;"></div>
     <div id="grocery-list"></div>
   </section>
 
@@ -250,16 +253,16 @@ label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem;
 
 <script>
 const RECIPES = [
-  { id:1, name:"Spinach & Tomato Egg Omelet", type:"breakfast", calories:320, protein:24, carbs:6, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["eggs","spinach","cherry tomatoes","olive oil"], instructions:"Sauté spinach and tomatoes. Whisk eggs, pour over, cook until set." },
-  { id:2, name:"Berry Protein Smoothie", type:"breakfast", calories:280, protein:25, carbs:18, fat:12, tags:["gluten-free","dairy-free","low-carb"], ingredients:["plant protein","berries","spinach","almond butter","almond milk"], instructions:"Blend all until smooth." },
-  { id:3, name:"Grilled Chicken Salad", type:"lunch", calories:420, protein:42, carbs:12, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["chicken breast","mixed greens","avocado","cherry tomatoes","olive oil","lemon"], instructions:"Grill chicken, slice over greens with avocado." },
-  { id:4, name:"Turkey Lettuce Wraps", type:"lunch", calories:380, protein:38, carbs:10, fat:20, tags:["gluten-free","dairy-free","low-carb"], ingredients:["ground turkey","butter lettuce","bell peppers","onion","garlic"], instructions:"Cook turkey with veggies. Serve in lettuce cups." },
-  { id:5, name:"Baked Salmon & Broccoli", type:"dinner", calories:480, protein:40, carbs:15, fat:28, tags:["gluten-free","dairy-free","low-carb"], ingredients:["salmon","broccoli","olive oil","lemon","garlic"], instructions:"Bake salmon 12-15 min at 400°F. Roast broccoli." },
-  { id:6, name:"Chicken Thighs + Cauli Rice", type:"dinner", calories:450, protein:38, carbs:14, fat:26, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["chicken thighs","cauliflower rice","zucchini","olive oil"], instructions:"Pan-sear chicken. Sauté cauliflower rice with zucchini." },
-  { id:7, name:"Eggs + Almonds", type:"snack", calories:220, protein:14, carbs:4, fat:16, tags:["gluten-free","dairy-free","low-carb"], ingredients:["eggs","almonds"], instructions:"Prep eggs ahead. Pair with almonds." },
-  { id:8, name:"Greek Yogurt & Berries", type:"snack", calories:180, protein:15, carbs:16, fat:5, tags:["gluten-free","low-carb"], ingredients:["plain Greek yogurt","berries"], instructions:"Mix and enjoy (use sparingly if dairy-sensitive)." },
-  { id:9, name:"Herb Chicken & Asparagus", type:"dinner", calories:460, protein:42, carbs:10, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["chicken breast","asparagus","olive oil","rosemary","garlic"], instructions:"Roast together at 425°F for 20 min." },
-  { id:10, name:"Avocado Egg Salad Boats", type:"lunch", calories:350, protein:20, carbs:8, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["eggs","avocado","celery","mustard","lettuce"], instructions:"Mash eggs with avocado. Serve in lettuce." }
+  { id:1, name:"Spinach & Tomato Egg Omelet", type:"breakfast", calories:320, protein:24, carbs:6, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["3 eggs","1 cup spinach","1/2 cup cherry tomatoes","1 tsp olive oil"], instructions:"Sauté spinach and tomatoes. Whisk eggs, pour over, cook until set." },
+  { id:2, name:"Berry Protein Smoothie", type:"breakfast", calories:280, protein:25, carbs:18, fat:12, tags:["gluten-free","dairy-free","low-carb"], ingredients:["1 scoop plant protein","1 cup berries","1 cup spinach","1 tbsp almond butter","almond milk"], instructions:"Blend all until smooth." },
+  { id:3, name:"Grilled Chicken Salad", type:"lunch", calories:420, protein:42, carbs:12, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["5 oz chicken breast","2 cups mixed greens","1/2 avocado","cherry tomatoes","olive oil + lemon"], instructions:"Grill chicken, slice over greens with avocado." },
+  { id:4, name:"Turkey Lettuce Wraps", type:"lunch", calories:380, protein:38, carbs:10, fat:20, tags:["gluten-free","dairy-free","low-carb"], ingredients:["5 oz ground turkey","butter lettuce","bell peppers","onion","garlic"], instructions:"Cook turkey with veggies. Serve in lettuce cups." },
+  { id:5, name:"Baked Salmon & Broccoli", type:"dinner", calories:480, protein:40, carbs:15, fat:28, tags:["gluten-free","dairy-free","low-carb"], ingredients:["5 oz salmon","2 cups broccoli","1 tbsp olive oil","lemon","garlic"], instructions:"Bake salmon 12-15 min at 400°F. Roast broccoli." },
+  { id:6, name:"Chicken Thighs + Cauli Rice", type:"dinner", calories:450, protein:38, carbs:14, fat:26, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["5 oz chicken thighs","2 cups cauliflower rice","zucchini","olive oil"], instructions:"Pan-sear chicken. Sauté cauliflower rice with zucchini." },
+  { id:7, name:"Eggs + Almonds", type:"snack", calories:220, protein:14, carbs:4, fat:16, tags:["gluten-free","dairy-free","low-carb"], ingredients:["2 hard-boiled eggs","1 oz almonds"], instructions:"Prep eggs ahead. Pair with almonds." },
+  { id:8, name:"Greek Yogurt & Berries", type:"snack", calories:180, protein:15, carbs:16, fat:5, tags:["gluten-free","low-carb"], ingredients:["3/4 cup plain Greek yogurt","1/2 cup berries"], instructions:"Mix and enjoy (use sparingly if dairy-sensitive)." },
+  { id:9, name:"Herb Chicken & Asparagus", type:"dinner", calories:460, protein:42, carbs:10, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["5 oz chicken breast","asparagus","olive oil","rosemary","garlic"], instructions:"Roast together at 425°F for 20 min." },
+  { id:10, name:"Avocado Egg Salad Boats", type:"lunch", calories:350, protein:20, carbs:8, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["2 eggs","1/2 avocado","celery","mustard","lettuce"], instructions:"Mash eggs with avocado. Serve in lettuce." }
 ];
 const VERSES = [
   "I can do all things through Christ who strengthens me. — Philippians 4:13",
@@ -381,10 +384,9 @@ function swapMeal(i) {
   const opts = filterRecipes(type).filter(r => r.id !== state.currentPlan[i].id);
   if (opts.length) { state.currentPlan[i] = opts[Math.floor(Math.random()*opts.length)]; saveState(); updateUI(); }
 }
-
 function categorizeIngredient(name) {
   const n = name.toLowerCase();
-  if (n.match(/\b(olive oil|oil|salt|pepper|garlic|rosemary|spice|spices|lemon|lemon juice|vinegar|mustard|almond butter|protein powder|almond milk)\b/)) return 'Staples';
+  if (n.match(/\b(olive oil|oil|salt|pepper|garlic|rosemary|spice|spices|lemon|vinegar|mustard|almond butter|protein powder|almond milk)\b/)) return 'Staples';
   if (n.match(/\b(egg|eggs|yogurt|cheese|milk|butter|cream)\b/)) return 'Dairy';
   if (n.match(/\b(chicken|turkey|salmon|beef|fish|meat|thigh|thighs|breast|ground)\b/)) return 'Protein';
   if (n.match(/\b(spinach|broccoli|tomato|tomatoes|avocado|lettuce|zucchini|asparagus|pepper|peppers|onion|berry|berries|greens|cucumber|celery|cauliflower)\b/)) return 'Produce';
@@ -394,59 +396,87 @@ function categorizeIngredient(name) {
 
 function generateGrocery() {
   if (!state.currentPlan.length) generateMealPlan();
-
-  const map = {};
-  state.currentPlan.forEach(meal => {
-    meal.ingredients.forEach(raw => {
-      const name = raw.trim();
-      if (!map[name]) {
-        map[name] = { name, checked: false, count: 0, category: categorizeIngredient(name), manual: false };
-      }
-      map[name].count++;
-    });
-  });
-
-  const manuals = (state.grocery || []).filter(i => i.manual);
-  manuals.forEach(m => {
-    if (!map[m.name]) map[m.name] = { ...m, category: categorizeIngredient(m.name) };
-  });
-
-  state.grocery = Object.values(map);
-  saveState();
-  updateUI();
+  const items = {};
+  state.currentPlan.forEach(m => m.ingredients.forEach(ing => {
+    const cat = categorizeIngredient(ing);
+    if (!items[ing]) items[ing] = { name: ing, checked: false, count: 0, category: cat };
+    items[ing].count++;
+  }));
+  // Keep manual items and re-categorize everything
+  const manual = (state.grocery || []).filter(i => i.manual);
+  const combined = [...Object.values(items), ...manual.filter(m => !items[m.name])];
+  state.grocery = combined.map(item => ({
+    ...item,
+    category: categorizeIngredient(item.name)
+  }));
+  saveState(); updateUI();
 }
 
 function renderGrocery() {
+  const tabsEl = document.getElementById('grocery-tabs');
   const container = document.getElementById('grocery-list');
   if (!state.grocery.length) {
+    if (tabsEl) tabsEl.innerHTML = '';
     container.innerHTML = '<p style="color:var(--text-light); padding:12px 0;">Generate a meal plan first, or add items manually.</p>';
     return;
   }
 
   const order = ['Produce', 'Protein', 'Dairy', 'Pantry', 'Staples', 'Other'];
-  let html = '';
+  const present = order.filter(cat => state.grocery.some(i => i.category === cat));
 
-  order.forEach(cat => {
-    const items = state.grocery.filter(i => i.category === cat);
-    if (!items.length) return;
+  if (!state.groceryTab || !present.includes(state.groceryTab)) {
+    state.groceryTab = present[0] || 'Produce';
+  }
 
-    const title = cat === 'Staples' ? 'Staples (check pantry first)' : cat;
-    html += `<div style="margin: 20px 0 8px; font-weight: 700; color: #6E756D; font-size: 1rem; border-bottom: 2px solid #E8CCBF; padding-bottom: 4px;">${title}</div>`;
-
-    html += items.map(item => {
-      const idx = state.grocery.indexOf(item);
-      let display = item.name;
-      if (cat !== 'Staples' && item.count > 1) {
-        display += ` <span style="color:#888;">(${item.count} meals)</span>`;
-      }
-      return `<div style="display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid #f0e8e4;">
-        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleGrocery(${idx})" style="width:18px;height:18px;">
-        <span style="flex:1;">${display}</span>
-      </div>`;
+  if (tabsEl) {
+    tabsEl.innerHTML = present.map(cat => {
+      const active = cat === state.groceryTab;
+      const label = cat === 'Staples' ? 'Staples' : cat;
+      return `<button type="button" onclick="setGroceryTab('${cat}')" 
+        style="padding:8px 14px; border-radius:20px; border:none; font-weight:600; font-size:0.85rem; white-space:nowrap;
+        background:${active ? '#6E756D' : '#f1f5f9'}; color:${active ? 'white' : '#2C2C2C'};">${label}</button>`;
     }).join('');
-  });
+  }
 
-  container.innerHTML = html || '<p style="color:var(--text-light)">No items yet.</p>';
+  const items = state.grocery.filter(i => i.category === state.groceryTab);
+  if (!items.length) {
+    container.innerHTML = '<p style="color:var(--text-light); padding:12px 0;">No items in this category.</p>';
+    return;
+  }
+
+  container.innerHTML = items.map(item => {
+    const idx = state.grocery.indexOf(item);
+    let display = item.name;
+    if (state.groceryTab !== 'Staples' && item.count > 1) {
+      display += ` <span style="color:#888;">(${item.count} meals)</span>`;
+    }
+    return `<div style="display:flex; align-items:center; gap:14px; padding:14px 4px; border-bottom:1px solid #f0e8e4;">
+      <input type="checkbox" ${item.checked ? 'checked' : ''} 
+        onchange="confirmToggleGrocery(${idx}, this)" 
+        style="width:24px; height:24px; cursor:pointer;">
+      <span style="flex:1; font-size:1.05rem;">${display}</span>
+    </div>`;
+  }).join('');
+}
+
+function setGroceryTab(cat) {
+  state.groceryTab = cat;
+  saveState();
+  renderGrocery();
+}
+
+function confirmToggleGrocery(idx, checkbox) {
+  const item = state.grocery[idx];
+  const willCheck = !item.checked;
+  const msg = willCheck 
+    ? `Mark "${item.name}" as bought?` 
+    : `Mark "${item.name}" as still needed?`;
+  if (confirm(msg)) {
+    item.checked = willCheck;
+    saveState();
+  } else {
+    checkbox.checked = item.checked;
+  }
 }
 
 function toggleGrocery(i) { state.grocery[i].checked = !state.grocery[i].checked; saveState(); }
@@ -454,7 +484,13 @@ function addGroceryItem() {
   const input = document.getElementById('new-grocery-item');
   const name = input.value.trim();
   if (name) {
-    state.grocery.push({ name, checked: false, count: 1, manual: true, category: categorizeIngredient(name) });
+    state.grocery.push({ 
+      name, 
+      checked: false, 
+      count: 1, 
+      manual: true, 
+      category: categorizeIngredient(name) 
+    });
     input.value = '';
     saveState();
     updateUI();
@@ -480,6 +516,7 @@ function renderProgress() {
     hist.innerHTML = 'No weights logged yet. Enter a weight above to start tracking.'; 
     return; 
   }
+  // Show most recent entries with clear dates
   const recent = state.logs.weights.slice(-10).reverse();
   hist.innerHTML = '<strong style="display:block; margin-bottom:8px;">Recent entries</strong>' + 
     recent.map(w => {
@@ -491,6 +528,7 @@ function renderProgress() {
       </div>`;
     }).join('');
 
+  // Simple chart
   const canvas = document.getElementById('weight-chart');
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -530,6 +568,7 @@ function savePrefs() {
   alert('Preferences saved. Generate a new plan to apply.');
 }
 
+// Attach nav once
 document.querySelectorAll('.bottom-nav button').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
