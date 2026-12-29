@@ -187,7 +187,7 @@ label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem;
       <input type="text" id="new-grocery-item" placeholder="Add item manually..." style="flex:1; margin:0;">
       <button onclick="addGroceryItem()">Add</button>
     </div>
-    <ul id="grocery-list"></ul>
+    <div id="grocery-list"></div>
   </section>
 
   <section id="workout" class="tab">
@@ -384,11 +384,16 @@ function swapMeal(i) {
   if (opts.length) { state.currentPlan[i] = opts[Math.floor(Math.random()*opts.length)]; saveState(); updateUI(); }
 }
 function categorizeIngredient(name) {
-  const n = name.toLowerCase();
-  if (n.match(/egg|yogurt|cheese|milk|butter|cream/)) return 'Dairy';
-  if (n.match(/chicken|turkey|salmon|beef|fish|meat|protein|thigh/)) return 'Protein';
-  if (n.match(/spinach|broccoli|tomato|avocado|lettuce|zucchini|asparagus|pepper|onion|garlic|berry|berries|lemon|celery/)) return 'Produce';
-  if (n.match(/oil|almond|quinoa|rice|oat|nut|seed|spice|garlic|olive/)) return 'Pantry';
+  // Strip quantities and extra words so matching works
+  let n = name.toLowerCase()
+    .replace(/\d+(\.\d+)?\s*(oz|cup|cups|tbsp|tsp|g|kg|lb|lbs|clove|cloves)?/g, '')
+    .replace(/[^a-z\s]/g, '')
+    .trim();
+
+  if (n.match(/\b(egg|eggs|yogurt|cheese|milk|butter|cream|dairy)\b/)) return 'Dairy';
+  if (n.match(/\b(chicken|turkey|salmon|beef|fish|meat|protein|thigh|thighs|breast)\b/)) return 'Protein';
+  if (n.match(/\b(spinach|broccoli|tomato|tomatoes|avocado|lettuce|zucchini|asparagus|pepper|peppers|onion|garlic|berry|berries|lemon|celery|greens|cucumber)\b/)) return 'Produce';
+  if (n.match(/\b(oil|almond|almonds|quinoa|rice|oat|oats|nut|nuts|seed|seeds|spice|olive)\b/)) return 'Pantry';
   return 'Other';
 }
 
@@ -400,9 +405,13 @@ function generateGrocery() {
     if (!items[ing]) items[ing] = { name: ing, checked: false, count: 0, category: cat };
     items[ing].count++;
   }));
-  // Keep any manual items that aren't already in the list
+  // Keep manual items and re-categorize everything
   const manual = (state.grocery || []).filter(i => i.manual);
-  state.grocery = [...Object.values(items), ...manual.filter(m => !items[m.name])];
+  const combined = [...Object.values(items), ...manual.filter(m => !items[m.name])];
+  state.grocery = combined.map(item => ({
+    ...item,
+    category: categorizeIngredient(item.name)
+  }));
   saveState(); updateUI();
 }
 
@@ -417,15 +426,13 @@ function renderGrocery() {
   categories.forEach(cat => {
     const items = state.grocery.filter(i => (i.category || 'Other') === cat);
     if (!items.length) return;
-    html += `<div style="margin-top:16px; margin-bottom:6px; font-weight:700; color:#6E756D; font-size:0.95rem;">${cat}</div>`;
-    html += items.map((item, idx) => {
+    html += `<div style="margin: 18px 0 8px; font-weight: 700; color: #6E756D; font-size: 1rem; border-bottom: 2px solid #E8CCBF; padding-bottom: 4px;">${cat}</div>`;
+    html += items.map(item => {
       const realIndex = state.grocery.indexOf(item);
-      return `<li style="padding:8px 0; border-bottom:1px solid #eee; list-style:none;">
-        <label style="display:flex; align-items:center; gap:10px;">
-          <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleGrocery(${realIndex})">
-          <span>${item.name}${item.count > 1 ? ' (x' + item.count + ')' : ''}</span>
-        </label>
-      </li>`;
+      return `<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0e8e4;">
+        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleGrocery(${realIndex})" style="width: 18px; height: 18px;">
+        <span style="flex: 1;">${item.name}${item.count > 1 ? ' <span style="color:#888;">(x' + item.count + ')</span>' : ''}</span>
+      </div>`;
     }).join('');
   });
   list.innerHTML = html || '<p style="color:var(--text-light)">No items yet.</p>';
