@@ -657,7 +657,7 @@ function renderGrocery() {
       return `<div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-top:1px solid #F0EDE8;">
         <div>
           <div style="font-weight:600; font-size:1rem; line-height:1.2;">${typeof item.name === "object" ? (item.name.name || "Item") : item.name}</div>
-          <div style="font-size:0.78rem; color:#9A9A9A; margin-top:3px; font-weight:400;">${item.qty || '1'}</div>
+          <div style="font-size:0.78rem; color:#9A9A9A; margin-top:3px; font-weight:400;">Buy: ${item.qty || '1'}${item.required ? '<br>' + item.required + ' needed' : ''}</div>
         </div>
         <button type="button" onclick="confirmBought(${idx})" 
           style="background:white; color:#1A1A1A; border:1.5px solid #E0DDD8; padding:6px 14px; border-radius:20px; font-size:0.8rem; font-weight:600;">✓ Bought</button>
@@ -893,7 +893,9 @@ function renderWeeklyPlan() {
       const entry = d[slot];
       if (!entry) return '-';
       const r = RECIPES.find(x => x.id === entry.recipeId);
-      return r ? r.name : '-';
+      if (!r) return '-';
+      const serv = entry.servings || 1;
+      return r.name + '<br><span style="color:#6B6B6B;font-size:0.75rem;">' + serv + ' serving' + (serv !== 1 ? 's' : '') + '</span>';
     };
     html += `<tr style="border-bottom:1px solid #F0EDE8;"><td style="padding:6px;font-weight:600;">${day}</td><td style="padding:6px;">${cell('breakfast')}</td><td style="padding:6px;">${cell('lunch')}</td><td style="padding:6px;">${cell('dinner')}</td><td style="padding:6px;">${cell('snack')}</td></tr>`;
   });
@@ -915,15 +917,6 @@ function confirmPlan() {
 
 function generateGroceryFromPlan() {
   if (state.planStatus !== 'confirmed') return;
-  const practical = {
-    eggs: '1 dozen', spinach: '1 bag', 'cherry tomatoes': '1 container', tomatoes: '1 container',
-    avocado: '2 whole', 'mixed greens': '1 container', 'chicken breast': '1.5 lbs', 'chicken thighs': '1.5 lbs',
-    salmon: '1 package', 'ground turkey': '1 lb', broccoli: '1 head', asparagus: '1 bunch',
-    zucchini: '2 whole', 'cauliflower rice': '1 bag', almonds: '1 bag', berries: '1 container',
-    'plain greek yogurt': '1 container', lettuce: '1 head', 'bell peppers': '2 whole', onion: '1 whole',
-    celery: '1 bunch', garlic: '1 head', lemon: '2 whole', 'plant protein': '1 container',
-    'almond butter': '1 jar', 'almond milk': '1 carton'
-  };
   const map = {};
   Object.values(state.weeklyPlan || {}).forEach(day => {
     Object.values(day).forEach(entry => {
@@ -938,14 +931,40 @@ function generateGroceryFromPlan() {
             name: ing.name.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
             checked: false,
             category: categorizeIngredient(key),
-            qty: practical[key] || '1',
-            manual: false,
-            count: 0
+            unit: ing.unit || '',
+            totalQty: 0,
+            manual: false
           };
         }
-        map[key].count += (ing.qty || 1) * scale;
+        map[key].totalQty += (ing.qty || 1) * scale;
       });
     });
+  });
+  // Convert total required quantity to practical purchase amount
+  Object.values(map).forEach(item => {
+    const total = Math.round(item.totalQty * 10) / 10;
+    const unit = item.unit || '';
+    item.required = total + (unit ? ' ' + unit : '');
+    // Practical purchase rounding
+    if (unit === 'oz' || unit === 'lb' || unit === 'lbs') {
+      const lbs = unit === 'oz' ? total / 16 : total;
+      if (lbs <= 0.5) item.qty = '0.5 lb';
+      else if (lbs <= 1) item.qty = '1 lb';
+      else if (lbs <= 1.5) item.qty = '1.5 lbs';
+      else if (lbs <= 2) item.qty = '2 lbs';
+      else item.qty = Math.ceil(lbs) + ' lbs';
+    } else if (unit === 'cup' || unit === 'cups') {
+      if (total <= 1) item.qty = '1 bag or container';
+      else if (total <= 3) item.qty = '1–2 bags or containers';
+      else item.qty = Math.ceil(total / 2) + ' bags or containers';
+    } else if (unit === 'whole' || unit === 'head' || unit === 'bunch') {
+      item.qty = Math.ceil(total) + ' ' + (unit === 'whole' ? 'whole' : unit);
+    } else if (unit === 'tbsp' || unit === 'tsp') {
+      item.qty = 'check pantry';
+    } else {
+      item.qty = Math.ceil(total) + (unit ? ' ' + unit : '');
+    }
+    item.count = total;
   });
   // Preserve manual items and purchased status
   const manuals = (state.grocery || []).filter(i => i.manual);
