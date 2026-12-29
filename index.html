@@ -476,6 +476,7 @@ function generateMealPlan() {
 }
 function renderMealPlan() {
   const c = document.getElementById('meal-plan');
+  if (!c) return;
   if (!state.currentPlan.length) { c.innerHTML = '<p style="color:var(--text-light)">Tap “New Plan” to generate meals.</p>'; return; }
   c.innerHTML = state.currentPlan.map((m,i) => `
     <div class="meal">
@@ -864,17 +865,24 @@ function generateWeeklyPlan() {
   generateGroceryFromWeekly();
 }
 
-function renderWeeklyPlan() { renderDraftPlan(); 
+function renderWeeklyPlan() {
   const c = document.getElementById('weekly-plan');
-  if (!Object.keys(state.weeklyPlan).length) { c.innerHTML = ''; return; }
-  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  let html = '<div class="card"><h3>Weekly rotation</h3><div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:0.85rem;"><thead><tr style="border-bottom:1px solid #E8E6E3;"><th style="text-align:left; padding:8px;">Day</th><th style="text-align:left; padding:8px;">Breakfast</th><th style="text-align:left; padding:8px;">Lunch</th><th style="text-align:left; padding:8px;">Dinner</th></tr></thead><tbody>';
-  days.forEach(day => {
-    const d = state.weeklyPlan[day] || {};
-    html += `<tr style="border-bottom:1px solid #F0EDE8;"><td style="padding:8px; font-weight:600;">${day}</td><td style="padding:8px;">${d.breakfast ? d.breakfast.name : '-'}</td><td style="padding:8px;">${d.lunch ? d.lunch.name : '-'}</td><td style="padding:8px;">${d.dinner ? d.dinner.name : '-'}</td></tr>`;
-  });
-  html += '</tbody></table></div></div>';
-  c.innerHTML = html;
+  if (!c) return;
+  let rotHtml = '';
+  if (Object.keys(state.weeklyPlan).length) {
+    const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    rotHtml = '<div id="weekly-rotation-content" class="card"><h3>Weekly rotation</h3><div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:0.85rem;"><thead><tr style="border-bottom:1px solid #E8E6E3;"><th style="text-align:left; padding:8px;">Day</th><th style="text-align:left; padding:8px;">Breakfast</th><th style="text-align:left; padding:8px;">Lunch</th><th style="text-align:left; padding:8px;">Dinner</th></tr></thead><tbody>';
+    days.forEach(day => {
+      const d = state.weeklyPlan[day] || {};
+      rotHtml += `<tr style="border-bottom:1px solid #F0EDE8;"><td style="padding:8px; font-weight:600;">${day}</td><td style="padding:8px;">${d.breakfast ? d.breakfast.name : '-'}</td><td style="padding:8px;">${d.lunch ? d.lunch.name : '-'}</td><td style="padding:8px;">${d.dinner ? d.dinner.name : '-'}</td></tr>`;
+    });
+    rotHtml += '</tbody></table></div></div>';
+  }
+  // Preserve draft section
+  const draft = document.getElementById('draft-section');
+  const draftHtml = draft ? draft.outerHTML : '';
+  c.innerHTML = draftHtml + rotHtml;
+  if (!draftHtml) renderDraftPlan();
 }
 
 function generateGroceryFromWeekly() {
@@ -883,7 +891,8 @@ function generateGroceryFromWeekly() {
     Object.values(day).forEach(meal => {
       if (!meal || !meal.ingredients) return;
       meal.ingredients.forEach(raw => {
-        const key = String(raw).toLowerCase().replace(/\d+(\.\d+)?\s*(scoop|cup|cups|tbsp|tsp|oz|g|lb|lbs)?/gi,'').replace(/[^a-z\s]/g,' ').trim();
+        const name = typeof raw === 'object' ? raw.name : String(raw);
+        const key = name.toLowerCase().replace(/\d+(\.\d+)?\s*(scoop|cup|cups|tbsp|tsp|oz|g|lb|lbs)?/gi,'').replace(/[^a-z\s]/g,' ').trim();
         if (!key) return;
         if (!map[key]) map[key] = { name: key.split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '), checked: false, category: categorizeIngredient(key), qty: '1', manual: false, count: 0 };
         map[key].count++;
@@ -932,9 +941,9 @@ function renderRecipeModal(r) {
     <p style="color:#6B6B6B; font-size:0.85rem; margin:0 0 12px;">${r.prepTime || '?'} min • ${r.type} • ${r.tags.join(', ')}</p>
     <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
       <span>Servings</span>
-      <button type="button" onclick="adjustServings(${r.id},-0.5)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;">−</button>
+      <button type="button" onclick="adjustServings(${r.id},-0.5)" style="width:36px;height:36px;border-radius:50%;border:1.5px solid #6E756D;background:white;color:#1A1A1A;font-weight:600;">−</button>
       <span id="servings-display">${currentRecipeServings}</span>
-      <button type="button" onclick="adjustServings(${r.id},0.5)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;">+</button>
+      <button type="button" onclick="adjustServings(${r.id},0.5)" style="width:36px;height:36px;border-radius:50%;border:1.5px solid #6E756D;background:white;color:#1A1A1A;font-weight:600;">+</button>
     </div>
     <div style="background:#F4F6F2; border-radius:12px; padding:12px; margin-bottom:12px; font-size:0.9rem;">
       <strong>Nutrition (est.)</strong><br>
@@ -990,12 +999,12 @@ function addRecipeToPlan(id) {
       </div>
       <label style="font-size:0.85rem;color:#6B6B6B;">Servings</label>
       <div style="display:flex;align-items:center;gap:12px;margin:6px 0 16px;">
-        <button type="button" onclick="document.getElementById('pick-serv').textContent=Math.max(0.5,parseFloat(document.getElementById('pick-serv').textContent)-0.5)" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;">−</button>
+        <button type="button" onclick="document.getElementById('pick-serv').textContent=Math.max(0.5,parseFloat(document.getElementById('pick-serv').textContent)-0.5)" style="width:36px;height:36px;border-radius:50%;border:1.5px solid #6E756D;background:white;color:#1A1A1A;font-weight:600;">−</button>
         <span id="pick-serv">${currentRecipeServings}</span>
-        <button type="button" onclick="document.getElementById('pick-serv').textContent=parseFloat(document.getElementById('pick-serv').textContent)+0.5" style="width:32px;height:32px;border-radius:50%;border:1px solid #D4D0CB;background:white;">+</button>
+        <button type="button" onclick="document.getElementById('pick-serv').textContent=parseFloat(document.getElementById('pick-serv').textContent)+0.5" style="width:36px;height:36px;border-radius:50%;border:1.5px solid #6E756D;background:white;color:#1A1A1A;font-weight:600;">+</button>
       </div>
       <div style="background:#F4F6F2;border-radius:12px;padding:12px;margin-bottom:16px;font-size:0.9rem;color:#6B6B6B;">
-        This recipe will be added to your <strong>draft</strong> meal plan.<br>Your grocery list updates once you confirm your plan (Increment B).
+        This recipe will be saved as a draft.<br>Your grocery list stays the same until you confirm the plan.
       </div>
       <button type="button" class="terracotta" onclick="confirmAddToPlan(${id})" style="width:100%;margin:0;">Add to meal plan</button>
     </div>`;
@@ -1022,41 +1031,41 @@ function confirmAddToPlan(id) {
 function renderDraftPlan() {
   const c = document.getElementById('weekly-plan');
   if (!c) return;
-  if (!state.draftPlans || !Object.keys(state.draftPlans).length) return;
-  let html = '<div class="card"><h3>Draft selections</h3><p style="color:#6B6B6B;font-size:0.85rem;margin:0 0 12px;">Draft • Grocery list unchanged. Confirm in Increment B.</p>';
-  Object.keys(state.draftPlans).sort().forEach(date => {
-    const day = state.draftPlans[date];
-    html += `<div style="margin-bottom:12px;"><strong>${date}</strong>`;
-    Object.keys(day).forEach(meal => {
-      const entry = day[meal];
-      const r = RECIPES.find(x => x.id === entry.recipeId);
-      if (!r) return;
-      html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #F0EDE8;">
-        <div><span style="font-size:0.75rem;color:#6B6B6B;text-transform:uppercase;">${meal}</span><br><strong>${r.name}</strong><div style="font-size:0.85rem;color:#6B6B6B;">${entry.servings} serving(s)</div></div>
-        <div>
-          <button type="button" onclick="removeDraft('${date}','${meal}')" style="background:none;border:none;color:#B17B62;font-size:0.85rem;">Remove</button>
-        </div>
-      </div>`;
+  let draftHtml = '';
+  if (state.draftPlans && Object.keys(state.draftPlans).length) {
+    draftHtml = '<div class="card" id="draft-section"><h3>Draft selections</h3><p style="color:#6B6B6B;font-size:0.85rem;margin:0 0 12px;">Saved as draft. Grocery list is unchanged.</p>';
+    Object.keys(state.draftPlans).sort().forEach(date => {
+      const day = state.draftPlans[date];
+      draftHtml += `<div style="margin-bottom:12px;"><strong>${date}</strong>`;
+      Object.keys(day).forEach(meal => {
+        const entry = day[meal];
+        const r = RECIPES.find(x => x.id === entry.recipeId);
+        if (!r) return;
+        draftHtml += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #F0EDE8;">
+          <div><span style="font-size:0.75rem;color:#6B6B6B;text-transform:uppercase;">${meal}</span><br><strong>${r.name}</strong><div style="font-size:0.85rem;color:#6B6B6B;">${entry.servings} serving(s)</div></div>
+          <div>
+            <button type="button" onclick="removeDraft('${date}','${meal}')" style="background:none;border:none;color:#B17B62;font-size:0.85rem;">Remove</button>
+          </div>
+        </div>`;
+      });
+      draftHtml += '</div>';
     });
-    html += '</div>';
-  });
-  html += '</div>';
-  const draftHtml = html; const existingRot = c.querySelector('#weekly-rotation-content'); c.innerHTML = draftHtml; if (existingRot) c.appendChild(existingRot);
-  // Keep existing weekly rotation below if present
-  const existing = document.getElementById('weekly-rotation');
-  if (!existing) {
-    const rot = document.createElement('div');
-    rot.id = 'weekly-rotation';
-    c.appendChild(rot);
+    draftHtml += '</div>';
   }
+  const rot = document.getElementById('weekly-rotation-content');
+  const rotHtml = rot ? rot.outerHTML : '';
+  c.innerHTML = draftHtml + rotHtml;
 }
 
 function removeDraft(date, meal) {
-  if (state.draftPlans[date]) delete state.draftPlans[date][meal];
-  if (state.draftPlans[date] && !Object.keys(state.draftPlans[date]).length) delete state.draftPlans[date];
+  if (state.draftPlans && state.draftPlans[date]) {
+    delete state.draftPlans[date][meal];
+    if (!Object.keys(state.draftPlans[date]).length) delete state.draftPlans[date];
+  }
   saveState();
   renderDraftPlan();
 }
+
 
 function renderRecipes() {
   const q = (document.getElementById('recipe-search') ? document.getElementById('recipe-search').value : '').toLowerCase();
