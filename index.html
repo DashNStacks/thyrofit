@@ -394,6 +394,15 @@ let state = {
 };
 
 function loadState() {
+  // Clean any legacy grocery items with object names
+  if (state.grocery) {
+    state.grocery = state.grocery.map(item => {
+      if (item && typeof item.name === 'object') {
+        item.name = item.name.name || item.name.toString() || 'Item';
+      }
+      return item;
+    }).filter(item => item && item.name && typeof item.name === 'string');
+  }
   const saved = localStorage.getItem('thyrofit2');
   if (saved) state = { ...state, ...JSON.parse(saved) };
   const today = new Date().toISOString().slice(0,10);
@@ -980,9 +989,9 @@ function addRecipeToPlan(id) {
   const today = new Date().toISOString().slice(0,10);
   const picker = document.createElement('div');
   picker.id = 'add-picker';
-  picker.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;display:flex;align-items:flex-end;justify-content:center;';
+  picker.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;';
   picker.innerHTML = `
-    <div style="background:white;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:20px;max-height:85vh;overflow-y:auto;">
+    <div style="background:white;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:20px;max-height:85vh;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
         <h3 style="margin:0;">Add to meal plan</h3>
         <button type="button" onclick="document.getElementById('add-picker').remove()" style="background:none;border:none;font-size:1.4rem;color:#6B6B6B;">×</button>
