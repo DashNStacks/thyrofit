@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ThyroFit</title>
+<style>
+:root {
+  --bg: #F8F3F1;
+  --card: #FFFFFF;
+  --primary: #A4A79E;
+  --primary-dark: #6E756D;
+  --accent: #B5B16E;
+  --terracotta: #B57B6E;
+  --blush: #E8CCBF;
+  --text: #2C2C2C;
+  --text-light: #6E756D;
+  --border: #E8CCBF;
+  --shadow: 0 4px 20px rgba(110, 117, 109, 0.08);
+  --radius: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  padding-bottom: 90px;
+}
+header {
+  background: linear-gradient(135deg, #6E756D, #A4A79E);
+  color: white;
+  padding: 28px 20px 20px;
+  text-align: center;
+  border-bottom-left-radius: 24px;
+  border-bottom-right-radius: 24px;
+}
+header h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.5px; }
+header p { opacity: 0.9; font-size: 0.95rem; margin-top: 4px; }
+main { padding: 16px; max-width: 500px; margin: 0 auto; }
+.tab { display: none; }
+.tab.active { display: block; }
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.card h3 { font-size: 1.05rem; margin-bottom: 10px; }
+.progress-container { margin: 8px 0 4px; }
+.progress-bar {
+  background: #e2e8f0;
+  border-radius: 999px;
+  height: 10px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #A4A79E, #B5B16E);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+.stat-row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 0.9rem; color: var(--text-light); }
+button {
+  background: #6E756D;
+  color: white;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin: 6px 6px 6px 0;
+}
+button.secondary { background: #f1f5f9; color: var(--text); }
+button:active { transform: scale(0.98); }
+input, select, textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  font-size: 1rem;
+  margin: 8px 0;
+  background: white;
+}
+textarea { min-height: 80px; resize: vertical; }
+.meal {
+  background: white;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+  border-left: 4px solid #6E756D;
+}
+.meal strong { display: block; margin-bottom: 4px; }
+.meal small { color: var(--text-light); display: block; margin: 6px 0; }
+.encouragement {
+  text-align: center;
+  font-style: italic;
+  color: var(--text-light);
+  padding: 16px;
+  font-size: 0.95rem;
+}
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: white;
+  display: flex;
+  justify-content: space-around;
+  padding: 8px 0 16px;
+  box-shadow: 0 -2px 20px rgba(0,0,0,0.08);
+  z-index: 100;
+}
+.bottom-nav button {
+  background: none;
+  color: var(--text-light);
+  padding: 6px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 60px;
+  border: none;
+  cursor: pointer;
+}
+.bottom-nav button.active { color: #6E756D; }
+.bottom-nav .icon { font-size: 1.3rem; }
+label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem; }
+.checkbox-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+.checkbox-row input { width: auto; }
+#grocery-list { list-style: none; }
+#grocery-list li { padding: 10px 0; border-bottom: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ThyroFit</h1>
+  <p>Move • Nourish • Balance</p>
+</header>
+
+<main>
+  <section id="dashboard" class="tab active">
+    <div class="card">
+      <h3>Calories</h3>
+      <div class="progress-container"><div class="progress-bar"><div class="progress-fill" id="cal-progress" style="width:0%"></div></div></div>
+      <div class="stat-row"><span id="cal-text">0 / 1700 kcal</span></div>
+    </div>
+    <div class="card">
+      <h3>Protein</h3>
+      <div class="progress-container"><div class="progress-bar"><div class="progress-fill" id="prot-progress" style="width:0%"></div></div></div>
+      <div class="stat-row"><span id="prot-text">0 / 110 g</span></div>
+    </div>
+    <div class="card">
+      <h3>Water</h3>
+      <div class="progress-container"><div class="progress-bar"><div class="progress-fill" id="water-progress" style="width:0%"></div></div></div>
+      <div class="stat-row"><span id="water-text">0 / 8 glasses</span> <button onclick="logWater()">+1</button></div>
+    </div>
+    <div class="card">
+      <h3>Steps</h3>
+      <input type="number" id="steps-input" placeholder="Today's steps" onchange="saveSteps()">
+      <div class="stat-row"><span id="steps-text">Goal: 10,000</span></div>
+    </div>
+    <div class="card" id="today-meals-preview"></div>
+    <p class="encouragement" id="verse"></p>
+  </section>
+
+  <section id="meals" class="tab">
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <button onclick="generateMealPlan()">New Plan</button>
+    </div>
+    <div id="meal-plan"></div>
+  </section>
+
+  <section id="grocery" class="tab">
+    <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+      <button onclick="generateGrocery()">Update from Meals</button>
+      <button class="secondary" onclick="copyGrocery()">Copy List</button>
+    </div>
+    <div style="display:flex; gap:8px; margin-bottom:16px;">
+      <input type="text" id="new-grocery-item" placeholder="Add item manually..." style="flex:1; margin:0;">
+      <button onclick="addGroceryItem()">Add</button>
+    </div>
+    <ul id="grocery-list"></ul>
+  </section>
+
+  <section id="workout" class="tab">
+    <div class="card">
+      <h3>Today’s Suggestion</h3>
+      <div id="workout-content"></div>
+    </div>
+    <div class="card">
+      <h3>Log Workout</h3>
+      <textarea id="workout-log" placeholder="e.g. 30 min elliptical + bodyweight squats"></textarea>
+      <button onclick="saveWorkoutLog()">Save Log</button>
+    </div>
+    <div id="past-workouts"></div>
+  </section>
+
+  <section id="progress" class="tab">
+    <div class="card">
+      <label>Log Weight (lbs)</label>
+      <input type="number" id="weight-input" step="0.1" placeholder="e.g. 138.5">
+      <button onclick="logWeight()">Log Weight</button>
+      <canvas id="weight-chart" width="300" height="140" style="width:100%; margin-top:12px;"></canvas>
+      <div id="weight-history" style="margin-top:12px; font-size:0.9rem; color:var(--text-light);"></div>
+    </div>
+  </section>
+
+  <section id="settings" class="tab">
+    <div class="card">
+      <h3>Your Targets</h3>
+      <label>Age</label><input type="number" id="age" value="40">
+      <label>Weight (lbs)</label><input type="number" id="weight" value="140">
+      <label>Height (inches)</label><input type="number" id="height" value="65">
+      <label>Activity</label>
+      <select id="activity">
+        <option value="1.2">Sedentary</option>
+        <option value="1.375" selected>Lightly Active</option>
+        <option value="1.55">Moderately Active</option>
+        <option value="1.725">Very Active</option>
+      </select>
+      <button onclick="calculateTargets()">Calculate Targets</button>
+      <p id="targets" style="margin-top:10px; font-weight:600;"></p>
+    </div>
+    <div class="card">
+      <h3>Diet Preferences</h3>
+      <div class="checkbox-row"><input type="checkbox" id="glutenFree" checked> <label for="glutenFree">Gluten-Free</label></div>
+      <div class="checkbox-row"><input type="checkbox" id="dairyAware" checked> <label for="dairyAware">Dairy-Aware</label></div>
+      <div class="checkbox-row"><input type="checkbox" id="lowCarb" checked> <label for="lowCarb">Low-Carb / Anti-Inflammatory</label></div>
+      <button onclick="savePrefs()">Save Preferences</button>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav" id="bottom-nav">
+  <button type="button" data-tab="dashboard" class="active"><span class="icon">🏠</span>Home</button>
+  <button type="button" data-tab="meals"><span class="icon">🍽️</span>Meals</button>
+  <button type="button" data-tab="grocery"><span class="icon">🛒</span>Grocery</button>
+  <button type="button" data-tab="workout"><span class="icon">💪</span>Workout</button>
+  <button type="button" data-tab="progress"><span class="icon">📈</span>Progress</button>
+  <button type="button" data-tab="settings"><span class="icon">⚙️</span>Settings</button>
+</nav>
+
+<script>
+const RECIPES = [
+  { id:1, name:"Spinach & Tomato Egg Omelet", type:"breakfast", calories:320, protein:24, carbs:6, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["3 eggs","1 cup spinach","1/2 cup cherry tomatoes","1 tsp olive oil"], instructions:"Sauté spinach and tomatoes. Whisk eggs, pour over, cook until set." },
+  { id:2, name:"Berry Protein Smoothie", type:"breakfast", calories:280, protein:25, carbs:18, fat:12, tags:["gluten-free","dairy-free","low-carb"], ingredients:["1 scoop plant protein","1 cup berries","1 cup spinach","1 tbsp almond butter","almond milk"], instructions:"Blend all until smooth." },
+  { id:3, name:"Grilled Chicken Salad", type:"lunch", calories:420, protein:42, carbs:12, fat:22, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["5 oz chicken breast","2 cups mixed greens","1/2 avocado","cherry tomatoes","olive oil + lemon"], instructions:"Grill chicken, slice over greens with avocado." },
+  { id:4, name:"Turkey Lettuce Wraps", type:"lunch", calories:380, protein:38, carbs:10, fat:20, tags:["gluten-free","dairy-free","low-carb"], ingredients:["5 oz ground turkey","butter lettuce","bell peppers","onion","garlic"], instructions:"Cook turkey with veggies. Serve in lettuce cups." },
+  { id:5, name:"Baked Salmon & Broccoli", type:"dinner", calories:480, protein:40, carbs:15, fat:28, tags:["gluten-free","dairy-free","low-carb"], ingredients:["5 oz salmon","2 cups broccoli","1 tbsp olive oil","lemon","garlic"], instructions:"Bake salmon 12-15 min at 400°F. Roast broccoli." },
+  { id:6, name:"Chicken Thighs + Cauli Rice", type:"dinner", calories:450, protein:38, carbs:14, fat:26, tags:["gluten-free","dairy-aware","low-carb"], ingredients:["5 oz chicken thighs","2 cups cauliflower rice","zucchini","olive oil"], instructions:"Pan-sear chicken. Sauté cauliflower rice with zucchini." },
+  { id:7, name:"Eggs + Almonds", type:"snack", calories:220, protein:14, carbs:4, fat:16, tags:["gluten-free","dairy-free","low-carb"], ingredients:["2 hard-boiled eggs","1 oz almonds"], instructions:"Prep eggs ahead. Pair with almonds." },
+  { id:8, name:"Greek Yogurt & Berries", type:"snack", calories:180, protein:15, carbs:16, fat:5, tags:["gluten-free","low-carb"], ingredients:["3/4 cup plain Greek yogurt","1/2 cup berries"], instructions:"Mix and enjoy (use sparingly if dairy-sensitive)." },
+  { id:9, name:"Herb Chicken & Asparagus", type:"dinner", calories:460, protein:42, carbs:10, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["5 oz chicken breast","asparagus","olive oil","rosemary","garlic"], instructions:"Roast together at 425°F for 20 min." },
+  { id:10, name:"Avocado Egg Salad Boats", type:"lunch", calories:350, protein:20, carbs:8, fat:26, tags:["gluten-free","dairy-free","low-carb"], ingredients:["2 eggs","1/2 avocado","celery","mustard","lettuce"], instructions:"Mash eggs with avocado. Serve in lettuce." }
+];
+const VERSES = [
+  "I can do all things through Christ who strengthens me. — Philippians 4:13",
+  "Do you not know that your bodies are temples of the Holy Spirit? — 1 Corinthians 6:19",
+  "Whatever you do, work at it with all your heart. — Colossians 3:23",
+  "The Lord is my strength and my shield. — Psalm 28:7"
+];
+let state = {
+  profile: { age:40, weight:140, height:65, activity:1.375, calorieTarget:1700, proteinTarget:110 },
+  prefs: { glutenFree:true, dairyAware:true, lowCarb:true },
+  daily: { water:0, steps:0, eatenCalories:0, eatenProtein:0 },
+  logs: { weights:[], workouts:[] },
+  grocery: [],
+  currentPlan: []
+};
+
+function loadState() {
+  const saved = localStorage.getItem('thyrofit1');
+  if (saved) state = { ...state, ...JSON.parse(saved) };
+  const today = new Date().toISOString().slice(0,10);
+  if (state.lastDate !== today) {
+    state.daily = { water:0, steps:0, eatenCalories:0, eatenProtein:0 };
+    state.lastDate = today;
+  }
+  updateUI();
+}
+function saveState() { localStorage.setItem('thyrofit1', JSON.stringify(state)); }
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.bottom-nav button').forEach(el => el.classList.remove('active'));
+  const target = document.getElementById(tabId);
+  if (target) target.classList.add('active');
+  const btn = document.querySelector('.bottom-nav button[data-tab="' + tabId + '"]');
+  if (btn) btn.classList.add('active');
+}
+
+function updateUI() {
+  const calPct = Math.min(100, (state.daily.eatenCalories / state.profile.calorieTarget)*100);
+  document.getElementById('cal-progress').style.width = calPct + '%';
+  document.getElementById('cal-text').textContent = state.daily.eatenCalories + ' / ' + state.profile.calorieTarget + ' kcal';
+  const protPct = Math.min(100, (state.daily.eatenProtein / state.profile.proteinTarget)*100);
+  document.getElementById('prot-progress').style.width = protPct + '%';
+  document.getElementById('prot-text').textContent = state.daily.eatenProtein + ' / ' + state.profile.proteinTarget + ' g';
+  const waterPct = Math.min(100, (state.daily.water / 8)*100);
+  document.getElementById('water-progress').style.width = waterPct + '%';
+  document.getElementById('water-text').textContent = state.daily.water + ' / 8 glasses';
+  document.getElementById('steps-input').value = state.daily.steps || '';
+  document.getElementById('steps-text').textContent = 'Goal: 10,000 • ' + (state.daily.steps || 0) + ' logged';
+  document.getElementById('verse').textContent = VERSES[new Date().getDate() % VERSES.length];
+  document.getElementById('age').value = state.profile.age;
+  document.getElementById('weight').value = state.profile.weight;
+  document.getElementById('height').value = state.profile.height;
+  document.getElementById('activity').value = state.profile.activity;
+  document.getElementById('glutenFree').checked = state.prefs.glutenFree;
+  document.getElementById('dairyAware').checked = state.prefs.dairyAware;
+  document.getElementById('lowCarb').checked = state.prefs.lowCarb;
+  renderMealPlan();
+  renderGrocery();
+  renderProgress();
+  renderWorkout();
+}
+
+function calculateTargets() {
+  const age = +document.getElementById('age').value;
+  const lbs = +document.getElementById('weight').value;
+  const inches = +document.getElementById('height').value;
+  const activity = +document.getElementById('activity').value;
+  const kg = lbs * 0.453592;
+  const cm = inches * 2.54;
+  const bmr = 10*kg + 6.25*cm - 5*age - 161;
+  const tdee = Math.round(bmr * activity);
+  const calorieTarget = Math.round(tdee - 400);
+  const proteinTarget = Math.round(kg * 1.6);
+  state.profile = { age, weight:lbs, height:inches, activity, calorieTarget, proteinTarget };
+  document.getElementById('targets').textContent = 'Target: ' + calorieTarget + ' kcal • ' + proteinTarget + 'g protein';
+  saveState(); updateUI();
+}
+function filterRecipes(type) {
+  return RECIPES.filter(r => {
+    if (r.type !== type) return false;
+    if (state.prefs.glutenFree && !r.tags.includes('gluten-free')) return false;
+    if (state.prefs.lowCarb && r.carbs > 25 && type !== 'snack') return false;
+    return true;
+  });
+}
+function generateMealPlan() {
+  const types = ['breakfast','lunch','dinner','snack'];
+  state.currentPlan = types.map(t => {
+    const opts = filterRecipes(t);
+    return opts[Math.floor(Math.random()*opts.length)] || RECIPES.find(r=>r.type===t);
+  });
+  state.daily.eatenCalories = 0;
+  state.daily.eatenProtein = 0;
+  saveState(); updateUI();
+}
+function renderMealPlan() {
+  const c = document.getElementById('meal-plan');
+  if (!state.currentPlan.length) { c.innerHTML = '<p style="color:var(--text-light)">Tap “New Plan” to generate meals.</p>'; return; }
+  c.innerHTML = state.currentPlan.map((m,i) => `
+    <div class="meal">
+      <strong>${m.type.charAt(0).toUpperCase()+m.type.slice(1)}: ${m.name}</strong>
+      <div>${m.calories} kcal • ${m.protein}g protein</div>
+      <small>${m.ingredients.join(', ')}</small>
+      <button onclick="markEaten(${i})">Mark Eaten</button>
+      <button class="secondary" onclick="swapMeal(${i})">Swap</button>
+      <details style="margin-top:8px"><summary>Instructions</summary><p style="margin-top:6px;font-size:0.9rem">${m.instructions}</p></details>
+    </div>
+  `).join('');
+}
+function markEaten(i) {
+  const m = state.currentPlan[i];
+  state.daily.eatenCalories += m.calories;
+  state.daily.eatenProtein += m.protein;
+  saveState(); updateUI();
+}
+function swapMeal(i) {
+  const type = state.currentPlan[i].type;
+  const opts = filterRecipes(type).filter(r => r.id !== state.currentPlan[i].id);
+  if (opts.length) { state.currentPlan[i] = opts[Math.floor(Math.random()*opts.length)]; saveState(); updateUI(); }
+}
+function generateGrocery() {
+  if (!state.currentPlan.length) generateMealPlan();
+  const items = {};
+  state.currentPlan.forEach(m => m.ingredients.forEach(ing => items[ing] = (items[ing]||0)+1));
+  state.grocery = Object.keys(items).map(name => ({name, checked:false, count:items[name]}));
+  saveState(); updateUI();
+}
+function renderGrocery() {
+  const list = document.getElementById('grocery-list');
+  list.innerHTML = state.grocery.map((item,i) => `
+    <li><label><input type="checkbox" ${item.checked?'checked':''} onchange="toggleGrocery(${i})"> ${item.name}${item.count>1?' (x'+item.count+')':''}</label></li>
+  `).join('') || '<p style="color:var(--text-light)">Generate a meal plan first, or add items manually.</p>';
+}
+function toggleGrocery(i) { state.grocery[i].checked = !state.grocery[i].checked; saveState(); }
+function addGroceryItem() {
+  const input = document.getElementById('new-grocery-item');
+  const name = input.value.trim();
+  if (name) {
+    state.grocery.push({ name, checked: false, count: 1, manual: true });
+    input.value = '';
+    saveState();
+    updateUI();
+  }
+}
+function copyGrocery() {
+  const text = state.grocery.map(i => (i.checked?'☑ ':'☐ ') + i.name).join('\n');
+  navigator.clipboard.writeText(text).then(() => alert('Grocery list copied!'));
+}
+function logWater() { state.daily.water++; saveState(); updateUI(); }
+function saveSteps() { state.daily.steps = +document.getElementById('steps-input').value || 0; saveState(); updateUI(); }
+function logWeight() {
+  const w = +document.getElementById('weight-input').value;
+  if (w) {
+    state.logs.weights.push({ date: new Date().toISOString().slice(0,10), weight: w });
+    document.getElementById('weight-input').value = '';
+    saveState(); updateUI();
+  }
+}
+function renderProgress() {
+  const hist = document.getElementById('weight-history');
+  if (!state.logs.weights.length) { hist.innerHTML = 'No weights logged yet.'; return; }
+  hist.innerHTML = state.logs.weights.slice(-7).reverse().map(w => w.date + ': ' + w.weight + ' lbs').join('<br>');
+  const canvas = document.getElementById('weight-chart');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const data = state.logs.weights.slice(-10);
+  if (data.length < 2) return;
+  const min = Math.min(...data.map(d=>d.weight)) - 2;
+  const max = Math.max(...data.map(d=>d.weight)) + 2;
+  ctx.strokeStyle = '#6E756D';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  data.forEach((d,i) => {
+    const x = (i / (data.length-1)) * (canvas.width-20) + 10;
+    const y = canvas.height - 10 - ((d.weight-min)/(max-min)) * (canvas.height-20);
+    if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+}
+function saveWorkoutLog() {
+  const text = document.getElementById('workout-log').value.trim();
+  if (text) {
+    state.logs.workouts.push({ date: new Date().toISOString().slice(0,10), text });
+    document.getElementById('workout-log').value = '';
+    saveState(); updateUI();
+  }
+}
+function renderWorkout() {
+  const c = document.getElementById('workout-content');
+  c.innerHTML = '<p>30–40 min walking or elliptical + bodyweight strength (squats, push-ups, planks).</p>';
+  const past = document.getElementById('past-workouts');
+  past.innerHTML = state.logs.workouts.slice(-5).reverse().map(w => `<div class="card"><small>${w.date}</small><p>${w.text}</p></div>`).join('');
+}
+function savePrefs() {
+  state.prefs.glutenFree = document.getElementById('glutenFree').checked;
+  state.prefs.dairyAware = document.getElementById('dairyAware').checked;
+  state.prefs.lowCarb = document.getElementById('lowCarb').checked;
+  saveState();
+  alert('Preferences saved. Generate a new plan to apply.');
+}
+
+// Attach nav once
+document.querySelectorAll('.bottom-nav button').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+window.onload = () => { loadState(); if (!state.currentPlan.length) generateMealPlan(); };
+</script>
+</body>
+</html>
