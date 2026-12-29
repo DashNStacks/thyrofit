@@ -657,7 +657,7 @@ function renderGrocery() {
       return `<div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-top:1px solid #F0EDE8;">
         <div>
           <div style="font-weight:600; font-size:1rem; line-height:1.2;">${typeof item.name === "object" ? (item.name.name || "Item") : item.name}</div>
-          <div style="font-size:0.78rem; color:#9A9A9A; margin-top:3px; font-weight:400;">Buy: ${item.qty || '1'}${item.required ? '<br>' + item.required + ' needed' : ''}</div>
+          <div style="font-size:0.78rem; color:#9A9A9A; margin-top:3px; font-weight:400;">Buy: ${item.qty || '1'}${item.required ? '<br>' + item.required + ' needed' : ''}${item.flagged ? ' <span style="color:#B17B62;">• qty changed</span>' : ''}</div>
         </div>
         <button type="button" onclick="confirmBought(${idx})" 
           style="background:white; color:#1A1A1A; border:1.5px solid #E0DDD8; padding:6px 14px; border-radius:20px; font-size:0.8rem; font-weight:600;">✓ Bought</button>
@@ -895,7 +895,7 @@ function renderWeeklyPlan() {
       const r = RECIPES.find(x => x.id === entry.recipeId);
       if (!r) return '-';
       const serv = entry.servings || 1;
-      return r.name + '<br><span style="color:#6B6B6B;font-size:0.75rem;">' + serv + ' serving' + (serv !== 1 ? 's' : '') + '</span>';
+      return '<span style="cursor:pointer;text-decoration:underline;" onclick="openPlanRecipe(\'' + day + '\',\'' + slot + '\')">' + r.name + '</span><br><span style="color:#6B6B6B;font-size:0.75rem;">' + serv + ' serving' + (serv !== 1 ? 's' : '') + '</span>';
     };
     html += `<tr style="border-bottom:1px solid #F0EDE8;"><td style="padding:6px;font-weight:600;">${day}</td><td style="padding:6px;">${cell('breakfast')}</td><td style="padding:6px;">${cell('lunch')}</td><td style="padding:6px;">${cell('dinner')}</td><td style="padding:6px;">${cell('snack')}</td></tr>`;
   });
@@ -928,7 +928,7 @@ function toBase(qty, unit) {
   if (u === 'g' || u === 'gram' || u === 'grams') return { qty: qty, family: 'weight' };
   if (u === 'kg' || u === 'kilogram' || u === 'kilograms') return { qty: qty * 1000, family: 'weight' };
   // Count
-  return { qty: qty, family: 'count', unit: u };
+  return { qty: qty, family: 'count', unit: u || 'whole' };
 }
 
 function friendlyVolume(ml) {
@@ -943,7 +943,27 @@ function friendlyWeight(g) {
   if (oz >= 16) return Math.round(oz / 16 * 10) / 10 + ' lbs';
   return Math.round(oz * 10) / 10 + ' oz';
 }
-function practicalPurchase(name, totalBase, family) {
+function practicalPurchase(name, totalBase, family, countUnit) {
+  const n = name.toLowerCase();
+  if (family === 'weight') {
+    const lbs = totalBase / 453.6;
+    if (lbs <= 0.5) return '0.5 lb';
+    if (lbs <= 1) return '1 lb';
+    if (lbs <= 1.5) return '1.5 lbs';
+    if (lbs <= 2) return '2 lbs';
+    return Math.ceil(lbs) + ' lbs';
+  }
+  if (family === 'volume') {
+    const cups = totalBase / 240;
+    if (n.includes('oil') || n.includes('butter') || n.includes('sauce')) return 'check pantry';
+    if (cups <= 2) return '1 bag or container';
+    if (cups <= 5) return '1–2 bags or containers';
+    return Math.ceil(cups / 3) + ' bags or containers';
+  }
+  // count — preserve original unit
+  const unit = countUnit || (n.includes('egg') ? 'eggs' : 'whole');
+  return Math.ceil(totalBase) + ' ' + unit;
+}
   const n = name.toLowerCase();
   if (family === 'weight') {
     const lbs = totalBase / 453.6;
@@ -961,7 +981,7 @@ function practicalPurchase(name, totalBase, family) {
     return Math.ceil(cups / 3) + ' bags or containers';
   }
   // count
-  return Math.ceil(totalBase) + ' ' + (n.includes('egg') ? 'eggs' : 'whole');
+  return Math.ceil(totalBase) + ' ' + (n.includes('egg') ? 'eggs' : (arguments[0] ? '' : 'whole'));
 }
 
 function generateGroceryFromPlan() {
@@ -982,6 +1002,7 @@ function generateGroceryFromPlan() {
             checked: false,
             category: categorizeIngredient(key),
             family: base.family,
+            countUnit: base.unit || 'whole',
             totalBase: 0,
             manual: false
           };
@@ -998,9 +1019,9 @@ function generateGroceryFromPlan() {
     } else if (item.family === 'weight') {
       item.required = friendlyWeight(item.totalBase);
     } else {
-      item.required = Math.round(item.totalBase * 10) / 10 + ' ' + (item.name.toLowerCase().includes('egg') ? 'eggs' : 'whole');
+      item.required = Math.round(item.totalBase * 10) / 10 + ' ' + (item.countUnit || 'whole');
     }
-    item.qty = practicalPurchase(item.name, item.totalBase, item.family);
+    item.qty = practicalPurchase(item.name, item.totalBase, item.family, item.countUnit);
     item.count = item.totalBase;
   });
   const manuals = (state.grocery || []).filter(i => i.manual);
@@ -1041,7 +1062,7 @@ function openRecipe(id, from) {
 function closeRecipeModal() {
   document.getElementById('recipe-modal').style.display = 'none';
 }
-function renderRecipeModal(r) {
+function renderRecipeModal(r, planDay, planSlot) {
   const scale = currentRecipeServings / (r.servings || 1);
   const ings = (r.ingredients || []).map(i => {
     const q = Math.round(i.qty * scale * 10) / 10;
@@ -1066,7 +1087,7 @@ function renderRecipeModal(r) {
     <p style="font-size:0.95rem; line-height:1.5;">${r.instructions}</p>
     <div style="display:flex; gap:8px; margin-top:16px;">
       <button type="button" onclick="toggleFavorite(${r.id})" style="flex:1; background:${isFav ? '#6E756D' : '#1A1A1A'};">${isFav ? '★ Favorited' : '☆ Favorite'}</button>
-      <button type="button" class="terracotta" onclick="addRecipeToPlan(${r.id})" style="flex:1;">Add to plan</button>
+      ${planDay ? '<button type="button" onclick="updatePlanServings(\'' + planDay + '\',\'' + planSlot + '\',-0.5)" style="flex:0;">−</button><button type="button" onclick="updatePlanServings(\'' + planDay + '\',\'' + planSlot + '\',0.5)" style="flex:0;">+</button><button type="button" class="terracotta" onclick="flagGroceryChanges(); closeRecipeModal();" style="flex:1;">Update grocery</button>' : '<button type="button" class="terracotta" onclick="addRecipeToPlan(${r.id})" style="flex:1;">Add to plan</button>'}
     </div>
   `;
 }
@@ -1192,6 +1213,41 @@ function renderRecipes() {
       <span style="color:${isFav ? '#B17B62' : '#D4D0CB'}; font-size:1.2rem;">${isFav ? '★' : '☆'}</span>
     </div>`;
   }).join('') || '<p style="color:#6B6B6B;">No recipes found.</p>';
+}
+
+
+function openPlanRecipe(day, slot) {
+  const entry = state.weeklyPlan[day] && state.weeklyPlan[day][slot];
+  if (!entry) return;
+  const r = RECIPES.find(x => x.id === entry.recipeId);
+  if (!r) return;
+  currentRecipeServings = entry.servings || 1;
+  document.getElementById('modal-title').textContent = r.name;
+  renderRecipeModal(r, day, slot);
+  document.getElementById('recipe-modal').style.display = 'flex';
+}
+function updatePlanServings(day, slot, delta) {
+  const entry = state.weeklyPlan[day] && state.weeklyPlan[day][slot];
+  if (!entry) return;
+  entry.servings = Math.max(0.5, (entry.servings || 1) + delta);
+  state.planStatus = 'draft';
+  saveState();
+  renderWeeklyPlan();
+  const r = RECIPES.find(x => x.id === entry.recipeId);
+  if (r) renderRecipeModal(r, day, slot);
+}
+function flagGroceryChanges() {
+  // Mark items whose required qty changed for attention
+  const prev = {};
+  (state.grocery || []).forEach(i => { if (!i.manual) prev[i.name.toLowerCase()] = i.required; });
+  generateGroceryFromPlan();
+  (state.grocery || []).forEach(i => {
+    if (!i.manual && prev[i.name.toLowerCase()] && prev[i.name.toLowerCase()] !== i.required) {
+      i.flagged = true;
+    }
+  });
+  saveState();
+  updateUI();
 }
 
 window.onload = () => { setTimeout(() => { if (state.weeklyPlan && Object.keys(state.weeklyPlan).length) renderWeeklyPlan(); }, 150);   
