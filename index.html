@@ -1077,7 +1077,7 @@ function renderRecipeModal(r, planDay, planSlot) {
     <p style="font-size:0.95rem; line-height:1.5;">${r.instructions}</p>
     <div style="display:flex; gap:8px; margin-top:16px;">
       <button type="button" onclick="toggleFavorite(${r.id})" style="flex:1; background:${isFav ? '#6E756D' : '#1A1A1A'};">${isFav ? '★ Favorited' : '☆ Favorite'}</button>
-      ${planDay ? `<button type="button" onclick="updatePlanServings('${planDay}','${planSlot}',-0.5)" style="flex:0;">−</button><button type="button" onclick="updatePlanServings('${planDay}','${planSlot}',0.5)" style="flex:0;">+</button><button type="button" class="terracotta" onclick="flagGroceryChanges(); closeRecipeModal();" style="flex:1;">Update grocery</button>` : `<button type="button" class="terracotta" onclick="addRecipeToPlan(${r.id})" style="flex:1;">Add to plan</button>`}
+      ${planDay ? '<button type="button" onclick="updatePlanServings(\'' + planDay + '\',\'' + planSlot + '\',-0.5)" style="flex:0;">−</button><button type="button" onclick="updatePlanServings(\'' + planDay + '\',\'' + planSlot + '\',0.5)" style="flex:0;">+</button><button type="button" class="terracotta" onclick="flagGroceryChanges(); closeRecipeModal();" style="flex:1;">Update grocery</button>' : '<button type="button" class="terracotta" onclick="addRecipeToPlan(' + r.id + ')" style="flex:1;">Add to plan</button>'}
     </div>
   `;
 }
